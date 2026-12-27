@@ -1,0 +1,72 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Everything not matched here is closed.
+    function isUser(id) {
+      return request.auth != null && request.auth.uid == id;
+    }
+
+    // One game. The big screen that opened it is the only one that can change it.
+    match /rooms/{code} {
+      function room() {
+        return get(/databases/$(database)/documents/rooms/$(code)).data;
+      }
+
+      function isRoom() {
+        let next = request.resource.data;
+        return next.keys().hasOnly(['host', 'game', 'created', 'phase', 'round', 'goal', 'closing', 'order', 'players', 'song', 'results'])
+          && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'closing', 'order', 'players', 'song', 'results'])
+          && next.phase in ['lobby', 'play', 'reveal', 'win']
+          && next.round is int && next.goal is int && next.goal <= 10 && next.closing is bool
+          && next.order is list && next.order.size() <= 10
+          && next.players is map && next.players.size() <= 10
+          && next.results is map && next.results.size() <= 10
+          // The answer must never reach the phones while the song is playing.
+          && (next.song == null || next.phase == 'reveal');
+      }
+
+      function isNew() {
+        return isUser(request.resource.data.host) && isRoom()
+          && request.resource.data.game is string && request.resource.data.game.size() == 36
+          && request.resource.data.created == request.time;
+      }
+
+      // You need the code to find a game, so rooms can't be listed.
+      allow get: if request.auth != null;
+      allow create: if code.matches('[1-9][0-9]{3}') && isNew();
+      allow update: if (isUser(resource.data.host) && isRoom()
+          && request.resource.data.diff(resource.data).affectedKeys().hasAny(['host', 'game', 'created']) == false)
+        // Codes are free again after 12 hours. src/rooms.ts has the same limit.
+        || (request.time > resource.data.created + duration.value(12, 'h') && isNew());
+      allow delete: if isUser(resource.data.host);
+
+      match /players/{id} {
+        allow get: if isUser(id) || isUser(room().host);
+        allow list: if isUser(room().host);
+        allow create, update: if isUser(id)
+          && request.resource.data.keys().hasOnly(['game', 'name', 'press'])
+          && request.resource.data.keys().hasAll(['game', 'name', 'press'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
+          && request.resource.data.press is string && request.resource.data.press.size() <= 20
+          && request.resource.data.game == room().game;
+        allow delete: if isUser(id) || isUser(room().host);
+      }
+
+      // Only the big screen sees the answers, and nobody can change theirs after the year is shown.
+      match /answers/{id} {
+        allow get: if isUser(id) || isUser(room().host);
+        allow list: if isUser(room().host);
+        allow create, update: if isUser(id)
+          && request.resource.data.keys().hasOnly(['game', 'round', 'slot'])
+          && request.resource.data.keys().hasAll(['game', 'round', 'slot'])
+          && request.resource.data.slot is int && request.resource.data.slot >= 0 && request.resource.data.slot <= 10
+          && request.resource.data.game == room().game
+          && request.resource.data.round == room().round
+          && room().phase == 'play' && id in room().players;
+        allow delete: if isUser(room().host);
+      }
+    }
+  }
+}

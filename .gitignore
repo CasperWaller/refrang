@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.development
+!.env.production
+.firebase/
+*.log
+.DS_Store
+data/.*
+tests/game/shots/
