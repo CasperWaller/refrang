@@ -17,7 +17,7 @@ export interface Player {
   cards: Card[]
 }
 export interface Result {
-  /** Where the player put the song, or null if no answer came in time. */
+  /** Where the player put the song, or null if there was no guess in time. */
   slot: number | null
   ok: boolean
 }
@@ -28,21 +28,24 @@ export interface Room {
   phase: Phase
   round: number
   goal: number
-  /** Time is up, so phones send in the answer they have. */
-  closing: boolean
   order: string[]
   players: Record<string, Player>
+  /** Whose turn it is. Only this player guesses, and only they can win the song. */
+  turn: string
   song: PlayedSong | null
-  results: Record<string, Result>
+  result: Result | null
 }
 
 export const newRoom = (goal: number): Room => ({
-  phase: 'lobby', round: 0, goal, closing: false, order: [], players: {}, song: null, results: {},
+  phase: 'lobby', round: 0, goal, order: [], players: {}, turn: '', song: null, result: null,
 })
 
 /** A slot is the number of cards before the song. Two songs from the same year can go in either order. */
 export const fits = (cards: Card[], slot: number, year: number): boolean =>
   slot >= 0 && slot <= cards.length && (slot === 0 || cards[slot - 1].year <= year) && (slot === cards.length || year <= cards[slot].year)
+
+/** Where the card lies before the player has moved it. */
+export const firstSlot = (cards: Card[]): number => Math.floor(cards.length / 2)
 
 export const rightSlot = (cards: Card[], year: number): number => cards.filter((card) => card.year < year).length
 
@@ -60,50 +63,56 @@ export function insert(cards: Card[], card: Card): Card[] {
   return [...cards.slice(0, slot), { year: card.year, title: card.title }, ...cards.slice(slot)]
 }
 
-/** Adds someone, also in the middle of a game. Two people with the same name get a number. */
-export function addPlayer(room: Room, id: string, name: string, first: Card[]): Room {
-  if (room.players[id] || room.order.length >= MAX_PLAYERS) return room
+/** Adds someone. Nobody can join once the game has started. Two people with the same name get a number. */
+export function addPlayer(room: Room, id: string, name: string): Room {
+  if (room.phase !== 'lobby' || room.players[id] || room.order.length >= MAX_PLAYERS) return room
   const taken = new Set(room.order.map((other) => room.players[other].name))
   let unique = name
   for (let n = 2; taken.has(unique); n++) unique = `${name.slice(0, MAX_NAME - 2)} ${n}`
-  return { ...room, order: [...room.order, id], players: { ...room.players, [id]: { name: unique, cards: first } } }
+  return { ...room, order: [...room.order, id], players: { ...room.players, [id]: { name: unique, cards: [] } } }
 }
 
+/** If it was their turn, the turn goes back one step, so the one after them is next. */
 export function removePlayer(room: Room, id: string): Room {
   const { [id]: _gone, ...players } = room.players
-  const { [id]: _result, ...results } = room.results
-  return { ...room, order: room.order.filter((other) => other !== id), players, results }
+  const order = room.order.filter((other) => other !== id)
+  if (room.turn !== id) return { ...room, order, players }
+  const before = (room.order.indexOf(id) - 1 + room.order.length) % room.order.length
+  return { ...room, order, players, turn: order.length ? room.order[before] : '', result: null }
 }
 
-export function reveal(room: Room, song: PlayedSong, answers: Record<string, number>): Room {
-  const results = Object.fromEntries(room.order.map((id) => {
-    const slot = answers[id] ?? null
-    return [id, { slot, ok: slot !== null && fits(room.players[id].cards, slot, song.year) }]
-  }))
-  return { ...room, phase: 'reveal', closing: false, song, results }
+/** The next player in line whose phone is there. If none is, it's simply the next one. */
+export function nextTurn(room: Room, isHere: (id: string) => boolean): string {
+  const from = room.order.indexOf(room.turn) + 1
+  const line = room.order.map((_, i) => room.order[(from + i) % room.order.length])
+  return line.find(isHere) ?? line[0] ?? ''
+}
+
+export const startRound = (room: Room, turn: string): Room => ({ ...room, phase: 'play', round: room.round + 1, turn, song: null, result: null })
+
+export function reveal(room: Room, song: PlayedSong, slot: number | null): Room {
+  return { ...room, phase: 'reveal', song, result: { slot, ok: slot !== null && fits(room.players[room.turn].cards, slot, song.year) } }
 }
 
 export const score = (room: Room, id: string): number =>
-  room.players[id].cards.length + (room.phase === 'reveal' && room.results[id]?.ok ? 1 : 0)
+  room.players[id].cards.length + (room.phase === 'reveal' && room.turn === id && room.result?.ok ? 1 : 0)
 
-/** Everyone who reached the goal. More than one when they get there on the same song. */
-export const winners = (room: Room): string[] => room.order.filter((id) => score(room, id) >= room.goal)
+/** The one who has reached the goal. Only one player gets each song, so there's never more than one. */
+export const winner = (room: Room): string | undefined => room.order.find((id) => score(room, id) >= room.goal)
 
 export const place = (room: Room, id: string): number =>
   1 + room.order.filter((other) => score(room, other) > score(room, id)).length
 
-/** Gives everyone who was right their card, once the reveal is over. */
+/** Puts the song on the player's timeline if they were right, once the reveal is over. */
 export function settle(room: Room): Room {
   if (room.phase !== 'reveal' || !room.song) return room
-  const song = room.song
-  const players = Object.fromEntries(room.order.map((id) => {
-    const player = room.players[id]
-    return [id, room.results[id]?.ok ? { ...player, cards: insert(player.cards, song) } : player]
-  }))
-  return { ...room, phase: 'win', players, song: null, results: {} }
+  const player = room.players[room.turn]
+  const players = player && room.result?.ok ? { ...room.players, [room.turn]: { ...player, cards: insert(player.cards, room.song) } } : room.players
+  return { ...room, phase: 'win', players, song: null, result: null }
 }
 
-export const startRound = (room: Room): Room => ({ ...room, phase: 'play', round: room.round + 1, closing: false, song: null, results: {} })
+/** "Elsas", but "Mats" stays "Mats". */
+export const whose = (name: string): string => (/[sxz]$/i.test(name) ? name : `${name}s`)
 
 export const names = (list: string[]): string =>
   list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} och ${list[list.length - 1]}`

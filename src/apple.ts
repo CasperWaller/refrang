@@ -33,10 +33,10 @@ export function pick(song: Wanted, tracks: Track[]): Track | undefined {
   return original.find((track) => simple(track.trackName) === title) ?? original[0] ?? hits.find((track) => !NEVER.test(extra(track)))
 }
 
-/** Asked for right before the song is played, because Apple moves the files now and then. */
+/** Asked for right before the song is played, because Apple moves the files now and then. Never waits for long. */
 export async function findPreview(song: Wanted): Promise<string | undefined> {
   const words = encodeURIComponent(`${song.artist} ${song.title}`)
-  const response = await fetch(`https://itunes.apple.com/search?country=SE&entity=song&limit=25&term=${words}`)
+  const response = await fetch(`https://itunes.apple.com/search?country=SE&entity=song&limit=25&term=${words}`, { signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error(`Apple answered ${response.status}`)
   return pick(song, ((await response.json()) as { results: Track[] }).results)?.previewUrl
 }

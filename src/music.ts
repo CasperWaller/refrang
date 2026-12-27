@@ -22,7 +22,7 @@ export function unlock(): void {
 }
 
 export async function load(url: string): Promise<Loaded> {
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
   if (!response.ok) throw new Error(`The preview answered ${response.status}`)
   const buffer = await context!.decodeAudioData(await response.arrayBuffer())
   return { buffer, ...findTempo(buffer.getChannelData(0), buffer.sampleRate) }

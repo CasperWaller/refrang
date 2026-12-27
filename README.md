@@ -1,7 +1,7 @@
 # Refräng
 
-A music game for the whole family. A song plays on the big screen, and everyone puts it in the right
-place on their own timeline, on their own phone. First to ten songs wins.
+A music game for the whole family. You take turns: a song plays on the big screen, and the player whose turn
+it is puts it in the right place on their timeline, on their own phone. First to ten songs wins.
 
 ## How to play
 
@@ -9,11 +9,14 @@ place on their own timeline, on their own phone. First to ten songs wins.
 2. Everyone scans the QR code, or opens the site on their phone and types the four digits.
 3. Press **Starta spelet** on any phone.
 
-Drag the blue card to where you think the song belongs and press **Gissa**. The year is shown as soon as
-everyone has guessed, or after 30 seconds. Two songs from the same year can go in either order. Up to ten
-people can play, and you can join in the middle.
+When it's your turn, drag the blue card to where you think the song belongs and press **Gissa**. The others
+can follow the card on the big screen. If you're right, the song goes on your timeline. If you're wrong or
+the 30 seconds run out, nobody gets it. Either way the next player gets a new song. Two songs from the same
+year can go in either order.
 
-A phone that has been closed is only waited for once. Click a name on the big screen to remove someone.
+Up to ten people can play. Someone at random begins, and then it goes round in the order people joined.
+Nobody new can join once a game has started, but a phone that reloads gets back in. A phone that is closed
+is skipped until it's back. Click a name on the big screen to remove someone.
 
 Move the mouse on the big screen for the buttons: settings (Swedish songs or not, from which year, how
 many songs to win), another song, full screen and end.
@@ -21,11 +24,11 @@ many songs to win), another song, full screen and end.
 ## How it works
 
 - `src/tv.ts` is the big screen. It picks the songs, keeps the score and is the only one that can change the room.
-- `src/phone.ts` is the player's screen. It only sends a name, an answer and "next".
+- `src/phone.ts` is the player's screen. It only sends a name, where the card is and "next".
 - `src/game.ts` has the rules, without any screen or network.
 - `src/theme.ts` has every colour. Change `CURRENT` to try another scheme.
 - `src/songs.json` is the song list, built from `data/`.
-- Rooms live in Firestore. `firestore.rules` keeps answers secret until the year is shown, and makes sure
+- Rooms live in Firestore. `firestore.rules` only lets the player whose turn it is guess, and makes sure
   the phones never get the song while it plays. Nobody makes an account.
 
 The sound is the 30 second preview from Apple's open search, fetched right before it's played. Nothing is
@@ -33,11 +36,13 @@ stored. It's meant for playing at home, not for selling or running as a public s
 
 ## The song list
 
-Release years are written by hand in `data/songs-*.txt` as `year|title|artist`. A song is only used if
-Wikidata or MusicBrainz has the same year. To add songs:
+Release years are written by hand in `data/songs-*.txt` as `year|title|artist`. It's the year the song came
+out as a single, or on an album if it never was one. A song is only used if Wikidata, MusicBrainz or
+Wikipedia has the same year. To add songs:
 
 ```sh
 node scripts/check-years.mjs   # slow for many songs, can be stopped and started again
+node scripts/single-years.mjs  # lists the songs where Wikipedia has another year
 node scripts/build-songs.mjs
 ```
 
@@ -53,5 +58,5 @@ npm run dev
 | --- | --- |
 | `npm run check` | Types, lint, tests and build |
 | `npm run test:rules` | Who can read and write what |
-| `npm run test:game` | Plays two whole games in a real browser |
+| `npm run test:game` | Plays several games at once in a real browser |
 | `npm run deploy` | Checks everything and publishes |

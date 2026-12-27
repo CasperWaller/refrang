@@ -28,7 +28,8 @@ export function draw(songs: Song[], count: number, random: () => number = Math.r
   const decades = new Map<number, Song[]>()
   for (const song of songs) {
     const decade = Math.floor(song.year / 10)
-    decades.set(decade, [...(decades.get(decade) ?? []), song])
+    if (!decades.has(decade)) decades.set(decade, [])
+    decades.get(decade)!.push(song)
   }
   const weights = new Map([...decades].map(([decade, list]) => [decade, Math.sqrt(list.length)]))
   const chosen: Song[] = []
@@ -42,8 +43,11 @@ export function draw(songs: Song[], count: number, random: () => number = Math.r
   return chosen
 }
 
-/** Songs nobody has heard yet in this browser. Starts over when there are too few left. */
-export function unplayed(songs: Song[], played: Set<string>, atLeast: number): Song[] {
-  const fresh = songs.filter((song) => !played.has(songKey(song)))
-  return fresh.length >= atLeast ? fresh : songs
+/** Songs nobody has heard yet in this browser. When too few are left, the ones heard longest ago come back. */
+export function unplayed(songs: Song[], played: string[], atLeast: number): Song[] {
+  const heard = new Map(played.map((key, when) => [key, when]))
+  const timed = songs.map((song) => ({ song, when: heard.get(songKey(song)) ?? -1 }))
+  const fresh = timed.filter(({ when }) => when < 0)
+  const left = fresh.length >= atLeast ? fresh : timed.sort((a, b) => a.when - b.when).slice(0, Math.max(atLeast, Math.ceil(songs.length / 2)))
+  return left.map(({ song }) => song)
 }

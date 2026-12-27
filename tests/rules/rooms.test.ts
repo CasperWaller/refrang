@@ -1,12 +1,12 @@
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { addPlayer, newRoom, reveal, startRound, type Room } from '../../src/game'
 
 const GAME = '00000000-0000-0000-0000-000000000000'
-const playing = startRound(addPlayer(addPlayer(newRoom(10), 'mamma', 'Mamma', [{ year: 1980, title: 'x' }]), 'elsa', 'Elsa', [{ year: 1990, title: 'y' }]))
-const shown = reveal(playing, { year: 1985, title: 'Låt', artist: 'Någon' }, { mamma: 1 })
+const playing = startRound(addPlayer(addPlayer(newRoom(10), 'mamma', 'Mamma'), 'elsa', 'Elsa'), 'mamma')
+const shown = reveal(playing, { year: 1985, title: 'Låt', artist: 'Någon' }, 1)
 const shared = (room: Room, created: unknown = serverTimestamp()) => ({ ...room, host: 'tv', game: GAME, created })
 
 let env: RulesTestEnvironment
@@ -14,7 +14,7 @@ const as = (id: string) => env.authenticatedContext(id).firestore()
 const put = (room: Room, created = Timestamp.now()) =>
   env.withSecurityRulesDisabled((admin) => setDoc(doc(admin.firestore(), 'rooms/4827'), shared(room, created)))
 const player = { game: GAME, name: 'Mamma', press: '' }
-const answer = { game: GAME, round: 1, slot: 0 }
+const answer = { game: GAME, round: 1, slot: 0, sure: false }
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-refrang', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
@@ -42,6 +42,19 @@ describe('rooms', () => {
     await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { host: 'mamma' }))
     await assertFails(deleteDoc(doc(as('mamma'), 'rooms/4827')))
     await assertSucceeds(deleteDoc(doc(as('tv'), 'rooms/4827')))
+  })
+  it('are removed with everything in them', async () => {
+    await put(playing)
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/players/mamma'), player))
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), answer))
+    const remove = (id: string) => {
+      const db = as(id)
+      const batch = writeBatch(db)
+      for (const path of ['rooms/4827/players/mamma', 'rooms/4827/answers/mamma', 'rooms/4827']) batch.delete(doc(db, path))
+      return batch.commit()
+    }
+    await assertFails(remove('elsa'))
+    await assertSucceeds(remove('tv'))
   })
   it('never carry the song while it is playing', async () => {
     await put(playing)
@@ -85,6 +98,13 @@ describe('answers', () => {
     await assertFails(getDoc(doc(as('elsa'), 'rooms/4827/answers/mamma')))
     await assertSucceeds(getDocs(query(collection(as('tv'), 'rooms/4827/answers'), where('game', '==', GAME))))
     await assertFails(getDocs(query(collection(as('elsa'), 'rooms/4827/answers'), where('game', '==', GAME))))
+  })
+  it('come only from the player whose turn it is', async () => {
+    await assertFails(setDoc(doc(as('elsa'), 'rooms/4827/answers/elsa'), answer))
+    await put({ ...playing, turn: 'elsa' })
+    await assertSucceeds(setDoc(doc(as('elsa'), 'rooms/4827/answers/elsa'), answer))
+    await assertSucceeds(setDoc(doc(as('elsa'), 'rooms/4827/answers/elsa'), { ...answer, slot: 1, sure: true }))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), answer))
   })
   it('are for yourself, for this round, and from someone in the game', async () => {
     await assertFails(setDoc(doc(as('elsa'), 'rooms/4827/answers/mamma'), answer))

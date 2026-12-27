@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, place, removePlayer, reveal, rightSlot, score, settle, startRound, winners, type Room } from '../src/game'
+import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, nextTurn, place, removePlayer, reveal, rightSlot, score, settle, startRound, whose, winner, type Room } from '../src/game'
 
 const card = (year: number) => ({ year, title: String(year) })
 const line = [card(1970), card(1985), card(1985), card(2001)]
 const song = (year: number) => ({ year, title: 'Låt', artist: 'Någon' })
 const table = (goal = 10): Room => {
-  const room = ['a', 'b', 'c'].reduce((all, id) => addPlayer(all, id, id.toUpperCase(), line), newRoom(goal))
-  return startRound(room)
+  const room = ['a', 'b', 'c'].reduce((all, id) => addPlayer(all, id, id.toUpperCase()), newRoom(goal))
+  return startRound({ ...room, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: line }])) }, 'a')
 }
 
 describe('placing a song', () => {
@@ -42,43 +42,71 @@ describe('the guess in words', () => {
   })
 })
 
-describe('a round', () => {
-  it('gives the song to everyone who was right, once', () => {
-    const shown = reveal(table(), song(1980), { a: 1, b: 0 })
-    expect(shown.results).toEqual({ a: { slot: 1, ok: true }, b: { slot: 0, ok: false }, c: { slot: null, ok: false } })
+const everyone = () => true
+
+describe('a turn', () => {
+  it('gives the song to the player whose turn it is if they were right, once', () => {
+    const shown = reveal(table(), song(1980), 1)
+    expect(shown.result).toEqual({ slot: 1, ok: true })
     expect(['a', 'b', 'c'].map((id) => score(shown, id))).toEqual([5, 4, 4])
     const after = settle(shown)
     expect(['a', 'b', 'c'].map((id) => score(after, id))).toEqual([5, 4, 4])
     expect(settle(after)).toBe(after)
   })
+  it('gives the song to nobody if they were wrong or too late', () => {
+    for (const slot of [0, null]) expect(['a', 'b', 'c'].map((id) => score(settle(reveal(table(), song(1980), slot)), id))).toEqual([4, 4, 4])
+  })
   it('never shares the song before the year is shown', () => {
-    const next = startRound(settle(reveal(table(), song(1980), { a: 1 })))
+    const next = startRound(settle(reveal(table(), song(1980), 1)), 'b')
     expect(next.song).toBeNull()
     expect(JSON.stringify(next)).not.toContain('Någon')
   })
-  it('lets several people win on the same song', () => {
-    const shown = reveal(table(5), song(1980), { a: 1, b: 1, c: 0 })
-    expect(winners(shown)).toEqual(['a', 'b'])
-    expect(winners(settle(shown))).toEqual(['a', 'b'])
-    expect(place(shown, 'c')).toBe(3)
+  it('goes round in the order people joined', () => {
+    let room = table()
+    const turns = Array.from({ length: 7 }, () => (room = startRound(room, nextTurn(room, everyone))).turn)
+    expect(turns.join('')).toBe('bcabcab')
+  })
+  it('skips phones that are gone, unless they all are', () => {
+    expect(nextTurn(table(), (id) => id !== 'b')).toBe('c')
+    expect(nextTurn(table(), (id) => id === 'a')).toBe('a')
+    expect(nextTurn(table(), () => false)).toBe('b')
+  })
+  it('goes on to the right player when someone leaves', () => {
+    const leaves = (turn: string, id: string) => nextTurn(removePlayer({ ...table(), turn }, id), everyone)
+    expect(['a', 'b', 'c'].map((id) => leaves(id, id)).join('')).toBe('bca')
+    expect(leaves('a', 'b')).toBe('c')
+    expect(leaves('b', 'a')).toBe('c')
+  })
+  it('ends the game when someone reaches the goal, and only one can win', () => {
+    const shown = reveal(table(5), song(1980), 1)
+    expect(winner(shown)).toBe('a')
+    expect(winner(settle(shown))).toBe('a')
+    expect(['a', 'b', 'c'].map((id) => place(shown, id))).toEqual([1, 2, 2])
+    expect(winner(reveal(table(5), song(1980), 0))).toBeUndefined()
   })
 })
 
 describe('people', () => {
   it('get a number when the name is taken, and never more than the limit', () => {
     let room = newRoom(10)
-    for (let i = 0; i < MAX_PLAYERS + 3; i++) room = addPlayer(room, `id${i}`, 'Alexandrina', [])
+    for (let i = 0; i < MAX_PLAYERS + 3; i++) room = addPlayer(room, `id${i}`, 'Alexandrina')
     expect(room.order).toHaveLength(MAX_PLAYERS)
     const all = room.order.map((id) => room.players[id].name)
     expect(new Set(all).size).toBe(MAX_PLAYERS)
     expect(all.every((name) => name.length <= 13)).toBe(true)
   })
-  it('can leave in the middle of a round', () => {
-    const room = removePlayer(table(), 'b')
-    expect(room.order).toEqual(['a', 'c'])
-    expect(Object.keys(reveal(room, song(1980), { b: 1 }).results)).toEqual(['a', 'c'])
+  it('cannot join once the game has started', () => {
+    for (const room of [table(), reveal(table(), song(1980), 1), settle(reveal(table(5), song(1980), 1))]) expect(addPlayer(room, 'd', 'Sen')).toBe(room)
+  })
+  it('can leave, also when it is their turn', () => {
+    const room = removePlayer(reveal(table(), song(1980), 1), 'a')
+    expect(room.order).toEqual(['b', 'c'])
+    expect(room.result).toBeNull()
+    expect(settle(room).players.c.cards).toHaveLength(4)
+    expect(removePlayer(removePlayer(room, 'b'), 'c').turn).toBe('')
   })
   it('are listed the way you say it', () => {
     expect([names([]), names(['Mamma']), names(['Mamma', 'Pappa']), names(['Mamma', 'Pappa', 'Elsa'])]).toEqual(['', 'Mamma', 'Mamma och Pappa', 'Mamma, Pappa och Elsa'])
+    expect(['Elsa', 'Mats', 'Alex'].map(whose)).toEqual(['Elsas', 'Mats', 'Alex'])
   })
 })

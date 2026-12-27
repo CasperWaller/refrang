@@ -15,13 +15,13 @@ service cloud.firestore {
 
       function isRoom() {
         let next = request.resource.data;
-        return next.keys().hasOnly(['host', 'game', 'created', 'phase', 'round', 'goal', 'closing', 'order', 'players', 'song', 'results'])
-          && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'closing', 'order', 'players', 'song', 'results'])
+        return next.keys().hasOnly(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
+          && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
           && next.phase in ['lobby', 'play', 'reveal', 'win']
-          && next.round is int && next.goal is int && next.goal <= 10 && next.closing is bool
+          && next.round is int && next.goal is int && next.goal <= 10 && next.turn is string
           && next.order is list && next.order.size() <= 10
           && next.players is map && next.players.size() <= 10
-          && next.results is map && next.results.size() <= 10
+          && (next.result == null || (next.result is map && next.result.size() <= 2))
           // The answer must never reach the phones while the song is playing.
           && (next.song == null || next.phase == 'reveal');
       }
@@ -54,17 +54,18 @@ service cloud.firestore {
         allow delete: if isUser(id) || isUser(room().host);
       }
 
-      // Only the big screen sees the answers, and nobody can change theirs after the year is shown.
+      // Where the player whose turn it is has put the card. Closed once the year is shown.
       match /answers/{id} {
         allow get: if isUser(id) || isUser(room().host);
         allow list: if isUser(room().host);
         allow create, update: if isUser(id)
-          && request.resource.data.keys().hasOnly(['game', 'round', 'slot'])
-          && request.resource.data.keys().hasAll(['game', 'round', 'slot'])
+          && request.resource.data.keys().hasOnly(['game', 'round', 'slot', 'sure'])
+          && request.resource.data.keys().hasAll(['game', 'round', 'slot', 'sure'])
           && request.resource.data.slot is int && request.resource.data.slot >= 0 && request.resource.data.slot <= 10
+          && request.resource.data.sure is bool
           && request.resource.data.game == room().game
           && request.resource.data.round == room().round
-          && room().phase == 'play' && id in room().players;
+          && room().phase == 'play' && id == room().turn;
         allow delete: if isUser(room().host);
       }
     }

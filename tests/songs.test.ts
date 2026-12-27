@@ -33,10 +33,22 @@ describe('drawing songs', () => {
   it('stops when there are no more', () => {
     expect(draw(songs.slice(0, 5), 40)).toHaveLength(5)
   })
-  it('skips songs already played, until too few are left', () => {
+  it('skips songs already played', () => {
     const few = songs.slice(0, 50)
-    expect(unplayed(few, new Set(few.slice(0, 5).map(songKey)), 40)).toHaveLength(45)
-    expect(unplayed(few, new Set(few.slice(0, 20).map(songKey)), 40)).toHaveLength(50)
+    expect(unplayed(few, few.slice(0, 5).map(songKey), 40)).toHaveLength(45)
+  })
+  it('never brings back a song soon, also when all have been played', () => {
+    const pool = songs.slice(0, 200)
+    let played: string[] = []
+    let shortest = Infinity
+    for (let i = 0; i < 1500; i++) {
+      const key = songKey(draw(unplayed(pool, played, 40), 1)[0])
+      const before = played.indexOf(key)
+      if (before >= 0) shortest = Math.min(shortest, played.length - before)
+      played = [...played.filter((other) => other !== key), key]
+    }
+    expect(played).toHaveLength(200)
+    expect(shortest).toBeGreaterThan(90)
   })
 })
 

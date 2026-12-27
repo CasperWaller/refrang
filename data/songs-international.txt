@@ -11,7 +11,7 @@
 1955|Maybellene|Chuck Berry
 1955|Memories Are Made of This|Dean Martin
 1955|Only You (And You Alone)|The Platters
-1955|See You Later, Alligator|Bill Haley
+1956|See You Later, Alligator|Bill Haley
 1955|Sixteen Tons|Tennessee Ernie Ford
 1955|The Great Pretender|The Platters
 1955|Tutti Frutti|Little Richard
@@ -57,7 +57,7 @@
 1958|Sweet Little Sixteen|Chuck Berry
 1958|Tequila|The Champs
 1958|Yakety Yak|The Coasters
-1959|Beyond the Sea|Bobby Darin
+1960|Beyond the Sea|Bobby Darin
 1959|Dream Lover|Bobby Darin
 1959|Living Doll|Cliff Richard
 1959|Mack the Knife|Bobby Darin
@@ -136,7 +136,7 @@
 1964|Dancing in the Street|Martha Reeves
 1964|Do Wah Diddy Diddy|Manfred Mann
 1964|Downtown|Petula Clark
-1964|Eight Days a Week|The Beatles
+1965|Eight Days a Week|The Beatles
 1964|Goldfinger|Shirley Bassey
 1964|Hello, Dolly!|Louis Armstrong
 1964|I Feel Fine|The Beatles
@@ -333,7 +333,7 @@
 1970|Black Night|Deep Purple
 1970|Bridge over Troubled Water|Simon & Garfunkel
 1970|Cecilia|Simon & Garfunkel
-1970|Child in Time|Deep Purple
+1972|Child in Time|Deep Purple
 1970|Father and Son|Cat Stevens
 1970|Fire and Rain|James Taylor
 1970|Get Up (I Feel Like Being A) Sex Machine|James Brown
@@ -341,8 +341,8 @@
 1970|Immigrant Song|Led Zeppelin
 1970|In the Summertime|Mungo Jerry
 1970|Instant Karma!|John Lennon
-1970|Iron Man|Black Sabbath
-1970|Layla|Derek & The Dominos
+1971|Iron Man|Black Sabbath
+1971|Layla|Derek & The Dominos
 1970|Let It Be|The Beatles
 1970|Lola|The Kinks
 1970|Lookin' Out My Back Door|Creedence Clearwater Revival
@@ -387,7 +387,7 @@
 1971|Jealous Guy|John Lennon
 1971|L.A. Woman|The Doors
 1971|Let's Stay Together|Al Green
-1971|Life on Mars?|David Bowie
+1973|Life on Mars?|David Bowie
 1971|Maggie May|Rod Stewart
 1971|Me and Bobby McGee|Janis Joplin
 1971|Mercedes Benz|Janis Joplin
@@ -402,7 +402,7 @@
 1971|Take Me Home, Country Roads|John Denver
 1971|Theme from Shaft|Isaac Hayes
 1971|Tiny Dancer|Elton John
-1971|Vincent|Don McLean
+1972|Vincent|Don McLean
 1971|What's Going On|Marvin Gaye
 1971|Wild Horses|The Rolling Stones
 1971|Without You|Harry Nilsson
@@ -430,7 +430,7 @@
 1972|Rocket Man|Elton John
 1972|Rockin' Robin|Michael Jackson
 1972|School's Out|Alice Cooper
-1972|Smoke on the Water|Deep Purple
+1973|Smoke on the Water|Deep Purple
 1972|Starman|David Bowie
 1972|Superstition|Stevie Wonder
 1972|Take It Easy|Eagles
@@ -443,7 +443,7 @@
 1973|48 Crash|Suzi Quatro
 1973|Angie|The Rolling Stones
 1973|Band on the Run|Paul McCartney
-1973|Bennie and the Jets|Elton John
+1974|Bennie and the Jets|Elton John
 1973|Block Buster!|Sweet
 1973|Can the Can|Suzi Quatro
 1973|Cum On Feel the Noize|Slade
@@ -459,7 +459,7 @@
 1973|Killing Me Softly with His Song|Roberta Flack
 1973|Knockin' on Heaven's Door|Bob Dylan
 1973|Kodachrome|Paul Simon
-1973|La Grange|ZZ Top
+1974|La Grange|ZZ Top
 1973|Let's Get It On|Marvin Gaye
 1973|Live and Let Die|Paul McCartney
 1973|Living for the City|Stevie Wonder
@@ -479,11 +479,11 @@
 1973|The Joker|Steve Miller Band
 1973|The Way We Were|Barbra Streisand
 1973|Tie a Yellow Ribbon Round the Ole Oak Tree|Tony Orlando
-1973|Time|Pink Floyd
+1974|Time|Pink Floyd
 1973|Whiskey in the Jar|Thin Lizzy
 1973|Yesterday Once More|Carpenters
 1974|Annie's Song|John Denver
-1974|Autobahn|Kraftwerk
+1975|Autobahn|Kraftwerk
 1974|Can't Get Enough|Bad Company
 1974|Can't Get Enough of Your Love, Babe|Barry White
 1974|Cat's in the Cradle|Harry Chapin
@@ -539,7 +539,7 @@
 1975|Sailing|Rod Stewart
 1975|Shine On You Crazy Diamond|Pink Floyd
 1975|Sweet Emotion|Aerosmith
-1975|T.N.T.|AC/DC
+1976|T.N.T.|AC/DC
 1975|Tangled Up in Blue|Bob Dylan
 1975|That's the Way (I Like It)|KC & The Sunshine Band
 1975|The Hustle|Van McCoy
@@ -560,12 +560,12 @@
 1976|Don't Go Breaking My Heart|Elton John
 1976|Fly Like an Eagle|Steve Miller Band
 1976|Go Your Own Way|Fleetwood Mac
-1976|Hotel California|Eagles
+1977|Hotel California|Eagles
 1976|I Wish|Stevie Wonder
-1976|I'm Your Boogie Man|KC & The Sunshine Band
+1977|I'm Your Boogie Man|KC & The Sunshine Band
 1976|If You Leave Me Now|Chicago
 1976|Isn't She Lovely|Stevie Wonder
-1976|Life in the Fast Lane|Eagles
+1977|Life in the Fast Lane|Eagles
 1976|Livin' Thing|Electric Light Orchestra
 1976|Living Next Door to Alice|Smokie
 1976|More Than a Feeling|Boston
@@ -585,14 +585,14 @@
 1976|You Should Be Dancing|Bee Gees
 1976|Young Hearts Run Free|Candi Staton
 1977|Barracuda|Heart
-1977|Bat Out of Hell|Meat Loaf
+1978|Bat Out of Hell|Meat Loaf
 1977|Belfast|Boney M.
 1977|Black Betty|Ram Jam
 1977|Cocaine|Eric Clapton
 1977|Cold as Ice|Foreigner
 1977|Don't Stop|Fleetwood Mac
 1977|Dreams|Fleetwood Mac
-1977|Dust in the Wind|Kansas
+1978|Dust in the Wind|Kansas
 1977|Easy|Commodores
 1977|Everybody Dance|Chic
 1977|Give a Little Bit|Supertramp
@@ -610,15 +610,15 @@
 1977|Love Is in the Air|John Paul Young
 1977|Lucille|Kenny Rogers
 1977|Ma Baker|Boney M.
-1977|More Than a Woman|Bee Gees
-1977|Mr. Blue Sky|Electric Light Orchestra
+1978|More Than a Woman|Bee Gees
+1978|Mr. Blue Sky|Electric Light Orchestra
 1977|Mull of Kintyre|Paul McCartney
 1977|One Love|Bob Marley
-1977|Paradise by the Dashboard Light|Meat Loaf
+1978|Paradise by the Dashboard Light|Meat Loaf
 1977|Pretty Vacant|Sex Pistols
 1977|Psycho Killer|Talking Heads
 1977|Rockin' All Over the World|Status Quo
-1977|She's Always a Woman|Billy Joel
+1978|She's Always a Woman|Billy Joel
 1977|Sheena Is a Punk Rocker|Ramones
 1977|Solsbury Hill|Peter Gabriel
 1977|Stayin' Alive|Bee Gees
@@ -628,7 +628,7 @@
 1977|We Are the Champions|Queen
 1977|We Will Rock You|Queen
 1977|Whole Lotta Rosie|AC/DC
-1977|Wonderful Tonight|Eric Clapton
+1978|Wonderful Tonight|Eric Clapton
 1977|Yes Sir, I Can Boogie|Baccara
 1977|You Took the Words Right Out of My Mouth|Meat Loaf
 1978|Baker Street|Gerry Rafferty
@@ -639,7 +639,7 @@
 1978|Can't Stand Losing You|The Police
 1978|Copacabana (At the Copa)|Barry Manilow
 1978|Da Ya Think I'm Sexy?|Rod Stewart
-1978|Don't Stop Me Now|Queen
+1979|Don't Stop Me Now|Queen
 1978|Dreadlock Holiday|10cc
 1978|Ever Fallen in Love (With Someone You Shouldn't've?)|Buzzcocks
 1978|Fantasy|Earth, Wind & Fire
@@ -662,7 +662,7 @@
 1978|Mary's Boy Child / Oh My Lord|Boney M.
 1978|Miss You|The Rolling Stones
 1978|My Life|Billy Joel
-1978|One Way or Another|Blondie
+1979|One Way or Another|Blondie
 1978|Rasputin|Boney M.
 1978|Rivers of Babylon|Boney M.
 1978|Roxanne|The Police
@@ -673,7 +673,7 @@
 1978|Sorry, I'm a Lady|Baccara
 1978|Sultans of Swing|Dire Straits
 1978|Summer Nights|John Travolta
-1978|Sunday Girl|Blondie
+1979|Sunday Girl|Blondie
 1978|Teenage Kicks|The Undertones
 1978|The Gambler|Kenny Rogers
 1978|The Model|Kraftwerk
@@ -694,7 +694,7 @@
 1979|Boogie Wonderland|Earth, Wind & Fire
 1979|Breakfast in America|Supertramp
 1979|Cars|Gary Numan
-1979|Comfortably Numb|Pink Floyd
+1980|Comfortably Numb|Pink Floyd
 1979|Crazy Little Thing Called Love|Queen
 1979|D.I.S.C.O.|Ottawan
 1979|Don't Bring Me Down|Electric Light Orchestra
@@ -727,7 +727,7 @@
 1979|Ring My Bell|Anita Ward
 1979|Rock with You|Michael Jackson
 1979|The Logical Song|Supertramp
-1979|Touch Too Much|AC/DC
+1980|Touch Too Much|AC/DC
 1979|Tragedy|Bee Gees
 1979|Tusk|Fleetwood Mac
 1979|Video Killed the Radio Star|The Buggles
@@ -770,14 +770,14 @@
 1980|Love Will Tear Us Apart|Joy Division
 1980|Magic|Olivia Newton-John
 1980|Master Blaster (Jammin')|Stevie Wonder
-1980|Once in a Lifetime|Talking Heads
+1981|Once in a Lifetime|Talking Heads
 1980|Rapture|Blondie
 1980|Redemption Song|Bob Marley
-1980|The River|Bruce Springsteen
+1981|The River|Bruce Springsteen
 1980|The Tide Is High|Blondie
 1980|Theme from New York, New York|Frank Sinatra
 1980|Upside Down|Diana Ross
-1980|Vienna|Ultravox
+1981|Vienna|Ultravox
 1980|What's Another Year|Johnny Logan
 1980|Whip It|Devo
 1980|Woman|John Lennon
@@ -797,13 +797,13 @@
 1981|Edge of Seventeen|Stevie Nicks
 1981|Endless Love|Diana Ross
 1981|Every Little Thing She Does Is Magic|The Police
-1981|For Those About to Rock (We Salute You)|AC/DC
+1982|For Those About to Rock (We Salute You)|AC/DC
 1981|Get Down on It|Kool & The Gang
 1981|Ghost Town|The Specials
 1981|Girls on Film|Duran Duran
 1981|Hands Up (Give Me Your Heart)|Ottawan
 1981|I Can't Go for That (No Can Do)|Daryl Hall & John Oates
-1981|I Love Rock 'n' Roll|Joan Jett
+1982|I Love Rock 'n' Roll|Joan Jett
 1981|In the Air Tonight|Phil Collins
 1981|It Must Be Love|Madness
 1981|Jessie's Girl|Rick Springfield
@@ -829,8 +829,8 @@
 1982|Abracadabra|Steve Miller Band
 1982|Africa|Toto
 1982|Avalon|Roxy Music
-1982|Beat It|Michael Jackson
-1982|Billie Jean|Michael Jackson
+1983|Beat It|Michael Jackson
+1983|Billie Jean|Michael Jackson
 1982|Come On Eileen|Dexys Midnight Runners
 1982|Da Da Da|Trio
 1982|Do You Really Want to Hurt Me|Culture Club
@@ -839,7 +839,7 @@
 1982|Everybody|Madonna
 1982|Eye of the Tiger|Survivor
 1982|Felicità|Al Bano
-1982|Give It Up|KC & The Sunshine Band
+1983|Give It Up|KC & The Sunshine Band
 1982|Gloria|Laura Branigan
 1982|Gypsy|Fleetwood Mac
 1982|Heat of the Moment|Asia
@@ -868,12 +868,12 @@
 1982|The Look of Love|ABC
 1982|The Message|Grandmaster Flash & The Furious Five
 1982|The Number of the Beast|Iron Maiden
-1982|Thriller|Michael Jackson
+1983|Thriller|Michael Jackson
 1982|Time (Clock of the Heart)|Culture Club
 1982|Town Called Malice|The Jam
 1982|Twilight Zone|Golden Earring
 1982|Up Where We Belong|Joe Cocker
-1982|Wanna Be Startin' Somethin'|Michael Jackson
+1983|Wanna Be Startin' Somethin'|Michael Jackson
 1982|White Wedding|Billy Idol
 1982|Words|F.R. David
 1982|You Can't Hurry Love|Phil Collins
@@ -883,7 +883,7 @@
 1983|Baby Jane|Rod Stewart
 1983|Blister in the Sun|Violent Femmes
 1983|Blue Monday|New Order
-1983|Borderline|Madonna
+1984|Borderline|Madonna
 1983|Buffalo Soldier|Bob Marley
 1983|Burning Down the House|Talking Heads
 1983|China Girl|David Bowie
@@ -897,8 +897,8 @@
 1983|Girls Just Want to Have Fun|Cyndi Lauper
 1983|Gold|Spandau Ballet
 1983|Heaven|Bryan Adams
-1983|Hello|Lionel Richie
-1983|Here Comes the Rain Again|Eurythmics
+1984|Hello|Lionel Richie
+1984|Here Comes the Rain Again|Eurythmics
 1983|Holiday|Madonna
 1983|I Am What I Am|Gloria Gaynor
 1983|I Guess That's Why They Call It the Blues|Elton John
@@ -923,7 +923,7 @@
 1983|Owner of a Lonely Heart|Yes
 1983|Photograph|Def Leppard
 1983|Pipes of Peace|Paul McCartney
-1983|Rebel Yell|Billy Idol
+1984|Rebel Yell|Billy Idol
 1983|Red Red Wine|UB40
 1983|Relax|Frankie Goes to Hollywood
 1983|Rockit|Herbie Hancock
@@ -935,7 +935,7 @@
 1983|That's All|Genesis
 1983|The Longest Time|Billy Joel
 1983|The Lovecats|The Cure
-1983|The Reflex|Duran Duran
+1984|The Reflex|Duran Duran
 1983|The Trooper|Iron Maiden
 1983|This Charming Man|The Smiths
 1983|Time After Time|Cyndi Lauper
@@ -950,7 +950,7 @@
 1984|Born in the U.S.A.|Bruce Springsteen
 1984|Careless Whisper|George Michael
 1984|Caribbean Queen (No More Love on the Run)|Billy Ocean
-1984|Cherish|Kool & The Gang
+1985|Cherish|Kool & The Gang
 1984|Dancing in the Dark|Bruce Springsteen
 1984|Dancing with Tears in My Eyes|Ultravox
 1984|Do They Know It's Christmas?|Band Aid
@@ -978,14 +978,14 @@
 1984|Let's Go Crazy|Prince
 1984|Like a Virgin|Madonna
 1984|Master and Servant|Depeche Mode
-1984|Material Girl|Madonna
+1985|Material Girl|Madonna
 1984|Missing You|John Waite
 1984|Never Ending Story|Limahl
 1984|One Night in Bangkok|Murray Head
 1984|Out of Touch|Daryl Hall & John Oates
 1984|Panama|Van Halen
 1984|People Are People|Depeche Mode
-1984|Perfect Strangers|Deep Purple
+1985|Perfect Strangers|Deep Purple
 1984|Pride (In the Name of Love)|U2
 1984|Private Dancer|Tina Turner
 1984|Purple Rain|Prince
@@ -999,7 +999,7 @@
 1984|Smooth Operator|Sade
 1984|Still Loving You|Scorpions
 1984|Such a Shame|Talk Talk
-1984|Summer of '69|Bryan Adams
+1985|Summer of '69|Bryan Adams
 1984|Sunglasses at Night|Corey Hart
 1984|The Boys of Summer|Don Henley
 1984|The Power of Love|Frankie Goes to Hollywood
@@ -1130,7 +1130,7 @@
 1987|Call Me|Spagna
 1987|China in Your Hand|T'Pau
 1987|Crazy Crazy Nights|KISS
-1987|Dirty Diana|Michael Jackson
+1988|Dirty Diana|Michael Jackson
 1987|Englishman in New York|Sting
 1987|Everywhere|Fleetwood Mac
 1987|Fairytale of New York|The Pogues
@@ -1153,16 +1153,16 @@
 1987|Little Lies|Fleetwood Mac
 1987|Love in the First Degree|Bananarama
 1987|Luka|Suzanne Vega
-1987|Man in the Mirror|Michael Jackson
+1988|Man in the Mirror|Michael Jackson
 1987|Need You Tonight|INXS
 1987|Never Gonna Give You Up|Rick Astley
 1987|Never Let Me Down Again|Depeche Mode
 1987|Nothing's Gonna Stop Us Now|Starship
-1987|Paradise City|Guns N' Roses
+1988|Paradise City|Guns N' Roses
 1987|Pour Some Sugar on Me|Def Leppard
 1987|Push It|Salt-N-Pepa
 1987|Sign "☮" the Times|Prince
-1987|Smooth Criminal|Michael Jackson
+1988|Smooth Criminal|Michael Jackson
 1987|So Emotional|Whitney Houston
 1987|Strangelove|Depeche Mode
 1987|Sweet Child O' Mine|Guns N' Roses
@@ -1206,7 +1206,7 @@
 1988|Perfect|Fairground Attraction
 1988|Stay on These Roads|a-ha
 1988|Stop!|Sam Brown
-1988|Straight Outta Compton|N.W.A
+1989|Straight Outta Compton|N.W.A
 1988|Straight Up|Paula Abdul
 1988|Talkin' Bout a Revolution|Tracy Chapman
 1988|Teardrops|Womack & Womack
@@ -1280,7 +1280,7 @@
 1990|U Can't Touch This|MC Hammer
 1990|Vision of Love|Mariah Carey
 1990|Vogue|Madonna
-1990|Wind of Change|Scorpions
+1991|Wind of Change|Scorpions
 1991|(Everything I Do) I Do It for You|Bryan Adams
 1991|Alive|Pearl Jam
 1991|Auberge|Chris Rea
@@ -1305,7 +1305,7 @@
 1991|In Bloom|Nirvana
 1991|Innuendo|Queen
 1991|Jeremy|Pearl Jam
-1991|Jesus He Knows Me|Genesis
+1992|Jesus He Knows Me|Genesis
 1991|Learning to Fly|Tom Petty
 1991|Lithium|Nirvana
 1991|Losing My Religion|R.E.M.
@@ -1313,30 +1313,30 @@
 1991|Mysterious Ways|U2
 1991|No More Tears|Ozzy Osbourne
 1991|No Son of Mine|Genesis
-1991|Nothing Else Matters|Metallica
-1991|November Rain|Guns N' Roses
+1992|Nothing Else Matters|Metallica
+1992|November Rain|Guns N' Roses
 1991|One|U2
-1991|Remember the Time|Michael Jackson
-1991|Sad but True|Metallica
+1992|Remember the Time|Michael Jackson
+1993|Sad but True|Metallica
 1991|Shiny Happy People|R.E.M.
 1991|Smells Like Teen Spirit|Nirvana
 1991|Summertime|DJ Jazzy Jeff & The Fresh Prince
 1991|The Show Must Go On|Queen
 1991|The Unforgiven|Metallica
 1991|These Are the Days of Our Lives|Queen
-1991|Under the Bridge|Red Hot Chili Peppers
+1992|Under the Bridge|Red Hot Chili Peppers
 1991|Unfinished Sympathy|Massive Attack
 1991|Walking in Memphis|Marc Cohn
 1991|You Could Be Mine|Guns N' Roses
 1992|Achy Breaky Heart|Billy Ray Cyrus
 1992|Baby Got Back|Sir Mix-A-Lot
-1992|Bed of Roses|Bon Jovi
+1993|Bed of Roses|Bon Jovi
 1992|Connected|Stereo MC's
 1992|Conquest of Paradise|Vangelis
 1992|Creep|Radiohead
 1992|End of the Road|Boyz II Men
 1992|Erotica|Madonna
-1992|Everybody Hurts|R.E.M.
+1993|Everybody Hurts|R.E.M.
 1992|Fear of the Dark|Iron Maiden
 1992|Friday I'm in Love|The Cure
 1992|Human Touch|Bruce Springsteen
@@ -1361,7 +1361,7 @@
 1992|Too Funky|George Michael
 1992|Twilight Zone|2 Unlimited
 1992|Walking on Broken Glass|Annie Lennox
-1992|What's Up?|4 Non Blondes
+1993|What's Up?|4 Non Blondes
 1992|Why|Annie Lennox
 1993|(I Can't Help) Falling in Love with You|UB40
 1993|All Apologies|Nirvana
@@ -1466,7 +1466,7 @@
 1995|Da Funk|Daft Punk
 1995|Disco 2000|Pulp
 1995|Don't Look Back in Anger|Oasis
-1995|Don't Speak|No Doubt
+1996|Don't Speak|No Doubt
 1995|Earth Song|Michael Jackson
 1995|Fake Plastic Trees|Radiohead
 1995|Fantasy|Mariah Carey
@@ -1554,20 +1554,20 @@
 1997|Love Shine a Light|Katrina & The Waves
 1997|Lucky Man|The Verve
 1997|MMMBop|Hanson
-1997|Man! I Feel Like a Woman!|Shania Twain
+1999|Man! I Feel Like a Woman!|Shania Twain
 1997|Men in Black|Will Smith
 1997|Mo Money Mo Problems|The Notorious B.I.G.
 1997|My Heart Will Go On|Céline Dion
 1997|My Hero|Foo Fighters
 1997|Never Ever|All Saints
-1997|No Surprises|Radiohead
+1998|No Surprises|Radiohead
 1997|Paranoid Android|Radiohead
 1997|Samba de Janeiro|Bellini
 1997|Semi-Charmed Life|Third Eye Blind
 1997|Song 2|Blur
 1997|Spice Up Your Life|Spice Girls
 1997|Stop|Spice Girls
-1997|That Don't Impress Me Much|Shania Twain
+1998|That Don't Impress Me Much|Shania Twain
 1997|The Drugs Don't Work|The Verve
 1997|The Memory Remains|Metallica
 1997|Together Again|Janet Jackson
@@ -1576,7 +1576,7 @@
 1997|Tubthumping|Chumbawamba
 1997|Turn Back Time|Aqua
 1997|Walkin' on the Sun|Smash Mouth
-1997|You're Still the One|Shania Twain
+1998|You're Still the One|Shania Twain
 1997|Your Woman|White Town
 1998|...Baby One More Time|Britney Spears
 1998|Bailando|Loona
@@ -1584,7 +1584,7 @@
 1998|Blue (Da Ba Dee)|Eiffel 65
 1998|Boom, Boom, Boom, Boom!!|Vengaboys
 1998|C'est la vie|B*Witched
-1998|Clandestino|Manu Chao
+2000|Clandestino|Manu Chao
 1998|Closing Time|Semisonic
 1998|Crush|Jennifer Paige
 1998|Diva|Dana International
@@ -1598,12 +1598,12 @@
 1998|If You Tolerate This Your Children Will Be Next|Manic Street Preachers
 1998|Intergalactic|Beastie Boys
 1998|Iris|The Goo Goo Dolls
-1998|It's Not Right but It's Okay|Whitney Houston
+1999|It's Not Right but It's Okay|Whitney Houston
 1998|La Copa de la Vida|Ricky Martin
 1998|Miami|Will Smith
 1998|Millennium|Robbie Williams
 1998|Music Sounds Better with You|Stardust
-1998|My Love Is Your Love|Whitney Houston
+1999|My Love Is Your Love|Whitney Houston
 1998|No Matter What|Boyzone
 1998|No Regrets|Robbie Williams
 1998|One Week|Barenaked Ladies
@@ -1634,7 +1634,7 @@
 1999|Bla Bla Bla|Gigi D'Agostino
 1999|Break Stuff|Limp Bizkit
 1999|Bring It All Back|S Club 7
-1999|Californication|Red Hot Chili Peppers
+2000|Californication|Red Hot Chili Peppers
 1999|Desert Rose|Sting
 1999|Flying Without Wings|Westlife
 1999|Freestyler|Bomfunk MC's
@@ -1681,7 +1681,7 @@
 2000|Bye Bye Bye|*NSYNC
 2000|Can't Fight the Moonlight|LeAnn Rimes
 2000|Cartoon Heroes|Aqua
-2000|Crawling|Linkin Park
+2001|Crawling|Linkin Park
 2000|Don't Tell Me|Madonna
 2000|Elevation|U2
 2000|Fly on the Wings of Love|Olsen Brothers
@@ -1757,7 +1757,7 @@
 2001|Sonne|Rammstein
 2001|Survivor|Destiny's Child
 2001|The Rock Show|blink-182
-2001|Toxicity|System Of A Down
+2002|Toxicity|System Of A Down
 2001|U Got It Bad|USHER
 2001|Underneath Your Clothes|Shakira
 2001|We Come 1|Faithless
@@ -1804,14 +1804,14 @@
 2002|The Scientist|Coldplay
 2002|The Zephyr Song|Red Hot Chili Peppers
 2002|This Love|Maroon 5
-2002|Times Like These|Foo Fighters
+2003|Times Like These|Foo Fighters
 2002|Underneath It All|No Doubt
 2002|Without Me|Eminem
 2002|Work It|Missy Elliott
 2003|21 Questions|50 Cent
 2003|Are You Gonna Be My Girl|Jet
 2003|Baby Boy|Beyoncé
-2003|Breaking the Habit|Linkin Park
+2004|Breaking the Habit|Linkin Park
 2003|Bring Me to Life|Evanescence
 2003|Crazy in Love|Beyoncé
 2003|Dragostea Din Tei|O-Zone
@@ -1842,7 +1842,7 @@
 2003|Somewhere I Belong|Linkin Park
 2003|St. Anger|Metallica
 2003|Stacy's Mom|Fountains of Wayne
-2003|The Reason|Hoobastank
+2004|The Reason|Hoobastank
 2003|The Way You Move|OutKast
 2003|Time Is Running Out|Muse
 2003|Toxic|Britney Spears
@@ -1852,7 +1852,7 @@
 2004|All These Things That I've Done|The Killers
 2004|American Idiot|Green Day
 2004|Amerika|Rammstein
-2004|Because of You|Kelly Clarkson
+2005|Because of You|Kelly Clarkson
 2004|Bedshaped|Keane
 2004|Behind These Hazel Eyes|Kelly Clarkson
 2004|Boulevard of Broken Dreams|Green Day
@@ -1883,12 +1883,12 @@
 2004|Take Me Out|Franz Ferdinand
 2004|Take Your Mama|Scissor Sisters
 2004|Vertigo|U2
-2004|Wake Me Up When September Ends|Green Day
-2004|Wake Up|Arcade Fire
+2005|Wake Me Up When September Ends|Green Day
+2005|Wake Up|Arcade Fire
 2004|What You Waiting For?|Gwen Stefani
 2004|Wild Dances|Ruslana
 2004|Yeah!|USHER
-2004|You're Beautiful|James Blunt
+2005|You're Beautiful|James Blunt
 2005|Axel F|Crazy Frog
 2005|B.Y.O.B.|System Of A Down
 2005|Bad Day|Daniel Powter
@@ -1905,12 +1905,12 @@
 2005|Everytime We Touch|Cascada
 2005|Feel Good Inc.|Gorillaz
 2005|Fix You|Coldplay
-2005|Galvanize|The Chemical Brothers
+2004|Galvanize|The Chemical Brothers
 2005|Get Right|Jennifer Lopez
 2005|Gold Digger|Kanye West
 2005|Have a Nice Day|Bon Jovi
 2005|Home|Michael Bublé
-2005|How to Save a Life|The Fray
+2006|How to Save a Life|The Fray
 2005|Hung Up|Madonna
 2005|I Bet You Look Good on the Dancefloor|Arctic Monkeys
 2005|La tortura|Shakira
@@ -1934,7 +1934,7 @@
 2005|You Raise Me Up|Westlife
 2006|Ain't No Other Man|Christina Aguilera
 2006|All Good Things (Come to an End)|Nelly Furtado
-2006|Back to Black|Amy Winehouse
+2007|Back to Black|Amy Winehouse
 2006|Big Girls Don't Cry|Fergie
 2006|Chasing Cars|Snow Patrol
 2006|Crazy|Gnarls Barkley
@@ -2000,7 +2000,7 @@
 2007|Molitva|Marija Šerifović
 2007|No One|Alicia Keys
 2007|Paper Planes|M.I.A.
-2007|Relax, Take It Easy|MIKA
+2006|Relax, Take It Easy|MIKA
 2007|Ruby|Kaiser Chiefs
 2007|Rule the World|Take That
 2007|Shut Up and Drive|Rihanna
@@ -2074,7 +2074,7 @@
 2009|Lisztomania|Phoenix
 2009|Little Lion Man|Mumford & Sons
 2009|Meet Me Halfway|Black Eyed Peas
-2009|Memories|David Guetta
+2010|Memories|David Guetta
 2009|Need You Now|Lady A
 2009|Not Fair|Lily Allen
 2009|Nothin' on You|B.o.B
@@ -2164,9 +2164,9 @@
 2011|Shake It Out|Florence + the Machine
 2011|Somebody That I Used to Know|Gotye
 2011|Someone Like You|Adele
-2011|Stronger (What Doesn't Kill You)|Kelly Clarkson
+2012|Stronger (What Doesn't Kill You)|Kelly Clarkson
 2011|Super Bass|Nicki Minaj
-2011|Take Care|Drake
+2012|Take Care|Drake
 2011|The A Team|Ed Sheeran
 2011|The Edge of Glory|Lady Gaga
 2011|Till the World Ends|Britney Spears
@@ -2237,7 +2237,7 @@
 2013|I Wanna Be Yours|Arctic Monkeys
 2013|Instant Crush|Daft Punk
 2013|La La La|Naughty Boy
-2013|Let It Go|Idina Menzel
+2014|Let It Go|Idina Menzel
 2013|Lose Yourself to Dance|Daft Punk
 2013|Love Me Again|John Newman
 2013|Mirrors|Justin Timberlake
@@ -2330,7 +2330,7 @@
 2015|The Hills|The Weeknd
 2015|Want to Want Me|Jason Derulo
 2015|What Do You Mean?|Justin Bieber
-2015|When We Were Young|Adele
+2016|When We Were Young|Adele
 2015|Worth It|Fifth Harmony
 2015|Writing's On the Wall|Sam Smith
 2016|1944|Jamala
@@ -2414,7 +2414,7 @@
 2017|Wild Thoughts|DJ Khaled
 2017|rockstar|Post Malone
 2018|All the Stars|Kendrick Lamar
-2018|Always Remember Us This Way|Lady Gaga
+2019|Always Remember Us This Way|Lady Gaga
 2018|Bad Liar|Imagine Dragons
 2018|Be Alright|Dean Lewis
 2018|Better Now|Post Malone
@@ -2671,7 +2671,7 @@
 2025|Manchild|Sabrina Carpenter
 2025|Mystical Magical|Benson Boone
 2025|Nice To Each Other|Olivia Dean
-2025|Opalite|Taylor Swift
+2026|Opalite|Taylor Swift
 2025|Ordinary|Alex Warren
 2025|Sapphire|Ed Sheeran
 2025|Soda Pop|Saja Boys

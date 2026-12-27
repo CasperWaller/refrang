@@ -73,7 +73,7 @@
 1976|Fernando|ABBA
 1976|Knowing Me, Knowing You|ABBA
 1976|Money, Money, Money|ABBA
-1977|Eagle|ABBA
+1978|Eagle|ABBA
 1977|Take a Chance on Me|ABBA
 1977|Thank You for the Music|ABBA
 1977|The Name of the Game|ABBA
@@ -115,7 +115,7 @@
 1981|Flash in the Night|Secret Service
 1981|Flickan och kråkan|Mikael Wiehe
 1981|Fångad i en dröm|Björn Skifs
-1981|Head Over Heels|ABBA
+1982|Head Over Heels|ABBA
 1981|Ljudet av ett annat hjärta|Gyllene Tider
 1981|Låt kärleken slå rot|Ted Gärdestad
 1981|När alla vännerna gått hem|Gyllene Tider
@@ -475,7 +475,7 @@
 2005|En midsommarnattsdröm|Håkan Hellström
 2005|Fanfanfan|Thåström
 2005|Genom allt|Carola
-2005|Handle Me|Robyn
+2007|Handle Me|Robyn
 2005|Håll om mig|Nanne
 2005|I Need Some Fine Wine and You, You Need to Be Nicer|The Cardigans
 2005|I lågornas sken|Nordman
