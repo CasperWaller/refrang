@@ -62,6 +62,11 @@ export const leave = (code: string, me: string): Promise<void> => deleteDoc(doc(
 export const press = (code: string, me: string, room: Room): Promise<void> =>
   updateDoc(doc(db, 'rooms', code, 'players', me), { press: step(room) })
 
+/** Every phone says it's there when a song starts. If it was gone for a while, the others wait for it again. */
+export const here = (round: number): string => `here:${round}`
+export const sayHere = (code: string, me: string, round: number): Promise<void> =>
+  updateDoc(doc(db, 'rooms', code, 'players', me), { press: here(round) })
+
 export const answer = (code: string, game: string, me: string, round: number, slot: number): Promise<void> =>
   setDoc(doc(db, 'rooms', code, 'answers', me), { game, round, slot })
 export async function myAnswer(code: string, game: string, me: string, round: number): Promise<number | null> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPlayer, fits, insert, MAX_PLAYERS, names, newRoom, place, removePlayer, reveal, rightSlot, score, settle, startRound, winners, type Room } from '../src/game'
+import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, place, removePlayer, reveal, rightSlot, score, settle, startRound, winners, type Room } from '../src/game'
 
 const card = (year: number) => ({ year, title: String(year) })
 const line = [card(1970), card(1985), card(1985), card(2001)]
@@ -33,6 +33,12 @@ describe('placing a song', () => {
       const years = insert(line, card(year)).map((one) => one.year)
       expect(years).toEqual([...years].sort((x, y) => x - y))
     }
+  })
+})
+
+describe('the guess in words', () => {
+  it('says which years the song is between', () => {
+    expect([0, 1, 2, 3, 4].map((slot) => guess(line, slot))).toEqual(['före 1970', 'mellan 1970 och 1985', '1985', 'mellan 1985 och 2001', 'efter 2001'])
   })
 })
 

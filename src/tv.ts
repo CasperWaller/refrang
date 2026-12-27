@@ -6,12 +6,11 @@ import { allowed, DEFAULTS, draw, songKey, toSongs, unplayed, type Settings, typ
 import { calm, find, findAll, Later, LOGO, safe, stayAwake } from './dom'
 import { Effects } from './effects'
 import { signIn } from './firebase'
-import { addPlayer, names, newRoom, removePlayer, reveal, score, settle, startRound, winners, type Room } from './game'
+import { addPlayer, names, newRoom, removePlayer, reveal, score, SECONDS, settle, startRound, winners, type Room } from './game'
 import * as music from './music'
 import * as rooms from './rooms'
 import { pose, speaker, type Mood } from './speaker'
 
-const SECONDS = 30
 /** Time for the last answers to arrive once the time is up. */
 const GRACE = 1500
 const AGAIN_KEY = 'refrang.host'
@@ -41,7 +40,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     ${speaker('s0', 'sleep')}${speaker('s1', 'sleep', 'b')}
     <section class="message on" id="m-closed"><h1>Refräng</h1><p>Hör låten. Placera den rätt i tiden.</p><button class="big" id="open">Öppna ett spel</button><button class="quiet" id="to-phone">Gå med i ett spel</button></section>
     <section class="message" id="m-lobby"><p>Skanna, eller gå in på <b>${safe(location.host)}</b></p><div id="join"><div id="qr"></div><div id="code"></div></div></section>
-    <section class="message" id="m-play"><h1 id="question"></h1><div id="bar"><i></i></div></section>
+    <section class="message" id="m-play"><h1 id="question"></h1><div id="bar"><i></i></div><p id="waiting"></p></section>
     <section class="message" id="m-reveal"><div id="year"></div><div id="song"></div></section>
     <section class="message" id="m-win"><div id="winner"></div><p id="won"></p></section>
     <div id="dock"></div><canvas id="effects" width="1600" height="900"></canvas>
@@ -65,6 +64,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   let game = ''
   let joined = new Map<string, rooms.Joined>()
   let answers: Record<string, number> = {}
+  /** Phones that didn't even answer when the time ran out: closed, or joined twice. Nobody waits for them. */
+  const away = new Set<string>()
   let coming: Promise<Ready> | null = null
   let current: Ready | null = null
   let busy = false
@@ -204,7 +205,11 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   function onPlayers(next: Map<string, rooms.Joined>): void {
     const before = room.order.join()
     joined = next
-    for (const id of room.order) if (!next.has(id)) room = removePlayer(room, id)
+    for (const id of room.order) if (!next.has(id)) {
+      room = removePlayer(room, id)
+      delete answers[id]
+      away.delete(id)
+    }
     for (const [id, { name }] of next) room = addPlayer(room, id, name, room.phase === 'lobby' ? [] : firstCards(1)[0])
     if (room.order.join() !== before) {
       const seated = new Set(before.split(','))
@@ -217,8 +222,19 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
       save()
       if (room.phase === 'play') checkAnswers()
     }
+    if (room.phase === 'play') for (const [id, player] of joined) if (player.press === rooms.here(room.round) && away.delete(id)) showWaiting()
     // Any player can move the game on from their phone, but only from the step they were looking at.
     if ([...joined.values()].some((player) => player.press === rooms.step(room))) moveOn()
+  }
+
+  /** The time isn't up, but nobody is left to wait for. */
+  const allDone = () => !!current && Object.keys(answers).length > 0 && !waitingFor().length
+  const waitingFor = () => room.order.filter((id) => !(id in answers) && !away.has(id))
+
+  function showWaiting(): void {
+    const done = Object.keys(answers).length
+    const left = waitingFor()
+    find('#waiting').textContent = !current || !left.length ? '' : !done ? 'Gissa på mobilen' : left.length > 2 ? `${done} av ${done + left.length} har gissat` : `Väntar på ${names(left.map((id) => room.players[id].name))}`
   }
 
   function onAnswers(next: Map<string, { round: number; slot: number }>): void {
@@ -226,6 +242,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     for (const [id, { round, slot }] of next) {
       if (round !== room.round || !room.players[id] || id in answers) continue
       answers[id] = slot
+      away.delete(id)
       seat(id).classList.add('in')
       look = [room.order.indexOf(id) < room.order.length / 2 ? -0.3 : 0.9, 1]
       later.do(() => (look = [0.8, 0.1]), 900)
@@ -233,7 +250,9 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     checkAnswers()
   }
   function checkAnswers(): void {
-    if (current && room.order.length && room.order.every((id) => id in answers)) later.do(showYear, 700)
+    showWaiting()
+    // Checked again when the pause is over, because a phone may come back in the meantime.
+    if (allDone()) later.do(() => allDone() && showYear(), 500)
   }
 
   // ---- songs
@@ -291,6 +310,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     room = startRound(settle(room))
     setPhase('play')
     find('#question').textContent = title
+    showWaiting()
     show('m-play')
     dock()
     try {
@@ -323,6 +343,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   function showYear(): void {
     if (room.phase !== 'play' || !current) return
     const { year, title, artist } = current.song
+    if (room.closing) waitingFor().forEach((id) => away.add(id))
     room = reveal(room, { year, title, artist }, answers)
     save()
     setPhase('reveal')
@@ -431,6 +452,12 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
       event.preventDefault()
       moveOn()
     }
+  }
+
+  // Someone whose phone is gone can be taken out by clicking their name.
+  find('#dock').onclick = (event) => {
+    const id = (event.target as Element).closest<HTMLElement>('.player')?.dataset.player
+    if (id && confirm(`Ta bort ${room.players[id].name} från spelet?`)) void rooms.leave(code, id).catch(() => {})
   }
 
   // ---- settings

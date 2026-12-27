@@ -9,8 +9,11 @@ place on their own timeline, on their own phone. First to ten songs wins.
 2. Everyone scans the QR code, or opens the site on their phone and types the four digits.
 3. Press **Starta spelet** on any phone.
 
-You get about 30 seconds per song. Move the card between the right years and lock your answer. Two songs
-from the same year can go in either order. Up to ten people can play, and you can join in the middle.
+Drag the blue card to where you think the song belongs and press **Gissa**. The year is shown as soon as
+everyone has guessed, or after 30 seconds. Two songs from the same year can go in either order. Up to ten
+people can play, and you can join in the middle.
+
+A phone that has been closed is only waited for once. Click a name on the big screen to remove someone.
 
 Move the mouse on the big screen for the buttons: settings (Swedish songs or not, from which year, how
 many songs to win), another song, full screen and end.

@@ -2,7 +2,7 @@
 
 import { calm, find, findAll, Later, LOGO, safe, stayAwake } from './dom'
 import { signIn } from './firebase'
-import { MAX_NAME, MAX_PLAYERS, names, place, rightSlot, score, winners, type Card } from './game'
+import { guess, MAX_NAME, MAX_PLAYERS, names, place, rightSlot, score, SECONDS, winners, type Card } from './game'
 import * as rooms from './rooms'
 import { pose, speaker } from './speaker'
 
@@ -23,7 +23,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       <label>Ditt namn<input id="in-name" maxlength="${MAX_NAME}" autocomplete="given-name" autocapitalize="words" required value="${safe(saved.name ?? '')}"></label>
       <p id="problem" role="alert"></p><button class="cta">Gå med</button><button type="button" class="quiet" id="to-screen">Öppna ett spel på den här skärmen</button></form>
     <section class="view" id="v-wait">${speaker('p-wait', 'sleep')}<h1 id="hello"></h1><p id="others"></p><button class="cta" id="start">Starta spelet</button><button class="quiet" id="leave">Lämna spelet</button></section>
-    <section class="view" id="v-play"><h1 id="head" aria-live="polite"></h1><div id="line"></div><button class="cta" id="lock"></button></section>
+    <section class="view" id="v-play"><h1 id="head" aria-live="polite"></h1><p id="hint"></p><div id="left"><i></i></div><div id="area"><div id="line"></div><button class="cta" id="lock"></button></div></section>
     <section class="view" id="v-win">${speaker('p-win', 'joy', 'b')}<h1 id="placed"></h1><p id="total"></p><button class="cta" id="again">Spela igen</button></section>
     <div id="flash"></div>
   </main>`
@@ -41,6 +41,13 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   /** The round and phase on screen now, so the same news twice changes nothing. */
   let showing = ''
   let rowHeight = 84
+  /** Guesses made so far. The explanation goes away once you know how it works. */
+  let guesses = 0
+  let moved = false
+  /** The last round this phone saw. If it missed the start of a song, it can't know how much time is left. */
+  let seen = -1
+  let late = false
+  let clock: Animation | null = null
 
   const view = (name: 'join' | 'wait' | 'play' | 'win'): void => {
     phone.dataset.view = name
@@ -116,6 +123,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     }
     const step = rooms.step(room)
     const isNews = step !== showing
+    if (isNews) late = room.round - seen > 1 || !showing
+    seen = room.round
     showing = step
     if (room.phase === 'lobby') lobby(mine.name)
     else if (room.phase === 'play') {
@@ -142,10 +151,14 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     cards = mine
     locked = false
     slot = Math.floor(cards.length / 2)
-    drawLine()
-    find('#head').textContent = 'Dra låten på plats'
-    ready('#lock', 'Lås svaret')
+    find('#head').textContent = 'När kom låten?'
+    find('#hint').textContent = guesses < 3 ? 'Dra den blå rutan dit du tror, och tryck på Gissa.' : ''
+    ready('#lock', '')
     view('play')
+    drawLine()
+    if (!moved) find('#mine').animate([0, -14, 14, -8, 8, 0].map((y) => ({ translate: `0 ${y}px` })), { duration: 1300, delay: 500, iterations: 2, easing: 'ease-in-out' })
+    startClock()
+    void rooms.sayHere(code, me, room!.round).catch(() => {})
     // Only matters after a reload: an answer that's already sent can't be changed.
     const { game, round } = room!
     const sent = await rooms.myAnswer(code, game, me, round).catch(() => null)
@@ -159,6 +172,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   async function lockIn(): Promise<void> {
     if (locked || !room) return
     showLocked()
+    guesses++
     const { game, round } = room
     navigator.vibrate?.(15)
     try {
@@ -166,15 +180,18 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     } catch {
       if (room?.phase !== 'play' || room.round !== round) return
       locked = false
-      find('#head').textContent = 'Svaret kom inte fram'
+      line.classList.remove('locked')
+      find('#head').textContent = 'Gissningen kom inte fram'
       ready('#lock', 'Försök igen')
     }
   }
   function showLocked(): void {
     locked = true
     line.classList.add('locked')
-    find('#head').textContent = 'Låst'
-    wait('#lock', 'Väntar på de andra')
+    clock?.pause()
+    find('#head').textContent = 'Du har gissat'
+    find('#hint').textContent = ''
+    wait('#lock', room!.order.length > 1 ? 'Väntar på de andra' : 'Nu kommer året')
   }
 
   function showResult(mine: Card[]): void {
@@ -185,10 +202,12 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     if (phone.dataset.view !== 'play' || !findAll('#line .row').length) {
       cards = mine
       slot = result.slot ?? rightSlot(cards, song.year)
-      drawLine()
       view('play')
+      drawLine()
     }
     locked = true
+    stopClock()
+    find('#hint').textContent = ''
     line.classList.add('locked')
     find('#head').textContent = ''
     wait('#lock', 'Nu kommer året')
@@ -237,13 +256,29 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     rooms.press(code, me, room).catch(() => ready(button, before))
   }
 
+  // ---- the time left. Only shown when the phone was there from the start of the song.
+  function startClock(): void {
+    stopClock()
+    if (late) return
+    find('#left').classList.add('on')
+    clock = find('#left i').animate([{ transform: 'none' }, { transform: 'scaleX(0)' }], { duration: SECONDS * 1000, fill: 'forwards' })
+  }
+  function stopClock(): void {
+    clock?.cancel()
+    clock = null
+    find('#left').classList.remove('on')
+  }
+
   // ---- the timeline
   function drawLine(): void {
-    rowHeight = Math.min(84, Math.floor((line.clientHeight || 520) / (cards.length + 1)))
+    // The button sits right under the timeline, so there's room for both without scrolling.
+    const space = find('#area').clientHeight - find('#lock').offsetHeight - 20
+    rowHeight = Math.min(84, Math.floor(space / (cards.length + 1)))
     line.className = ''
+    line.style.height = `${rowHeight * (cards.length + 1)}px`
     line.style.setProperty('--row', `${rowHeight}px`)
     line.innerHTML = cards.map((card, i) => `<button class="row" data-row="${i}"><b>${card.year}</b><span>${safe(card.title)}</span></button>`).join('')
-      + '<button id="mine" aria-label="Låten som spelas. Flytta med piltangenterna"><b>Den här låten</b><span></span><i></i></button>'
+      + '<button id="mine" aria-label="Låten som spelas. Flytta med piltangenterna"><b></b><span></span><svg viewBox="0 0 24 36" aria-hidden="true"><path d="M4 13l8-9 8 9M4 23l8 9 8-9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
     findAll('.row').forEach((row, i) => (row.onclick = () => {
       if (!locked) moveTo(i < slot ? i : i + 1)
     }))
@@ -264,6 +299,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       const over = Math.max(0, Math.min(cards.length, Math.round(y / rowHeight)))
       if (over !== slot && !locked) {
         slot = over
+        moved = true
         arrange(true)
         navigator.vibrate?.(8)
       }
@@ -282,11 +318,17 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   }
   function moveTo(next: number): void {
     slot = Math.max(0, Math.min(cards.length, next))
+    moved = true
     arrange()
   }
   function arrange(dragging = false): void {
     findAll('.row').forEach((row, i) => (row.style.transform = `translateY(${(i + (i >= slot ? 1 : 0)) * rowHeight}px)`))
     if (!dragging) find('#mine').style.transform = `translateY(${slot * rowHeight + 4}px)`
+    if (locked) return
+    // The card and the button both say what you're about to guess.
+    const words = guess(cards, slot)
+    find('#mine b').textContent = words[0].toUpperCase() + words.slice(1)
+    find('#lock').textContent = `Gissa ${words}`
   }
   addEventListener('resize', () => {
     // The answer may be on its way, or already shown, so the line is only rebuilt while it's being used.

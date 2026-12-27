@@ -44,6 +44,7 @@ h1, h2, b { font-weight: 600; }
 #qr svg { display: block; width: 100%; height: 100%; }
 #code { font-size: 172px; font-weight: 600; letter-spacing: -.06em; line-height: 1; font-variant-numeric: tabular-nums; }
 #bar { width: 560px; height: 16px; border-radius: 8px; background: var(--deep); margin-top: 52px; overflow: hidden; }
+#waiting { margin-top: 34px; min-height: 48px; color: var(--soft); white-space: nowrap; }
 #bar i { display: block; height: 100%; border-radius: 8px; background: var(--song); transform-origin: left; }
 #year { display: flex; font-size: 330px; font-weight: 600; letter-spacing: -.06em; line-height: .9; color: var(--ink); font-variant-numeric: tabular-nums; }
 #year i, #winner i { font-style: normal; display: block; }
@@ -55,7 +56,10 @@ h1, h2, b { font-weight: 600; }
 
 #dock { position: absolute; left: 84px; right: 84px; top: 706px; display: flex; justify-content: space-around; z-index: 3; }
 .player { text-align: center; opacity: .5; transition: opacity .4s, color .4s; }
+.player { cursor: pointer; }
 .player.in { opacity: 1; }
+/* A tick once they have guessed. */
+#tv[data-phase=play] .player.in b::after { content: ""; display: inline-block; width: .26em; height: .52em; margin-left: .34em; border: solid var(--song); border-width: 0 .14em .14em 0; transform: translateY(-.1em) rotate(45deg); }
 .player b { display: block; font-size: var(--name, 40px); line-height: 1.3; letter-spacing: -.02em; white-space: nowrap; }
 .player span { display: block; font-size: 76px; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 #tv.lit .player { color: var(--ink); }
@@ -85,7 +89,8 @@ h1, h2, b { font-weight: 600; }
 
 /* ---- the phone */
 #phone { position: fixed; inset: 0; background: var(--bg); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.view { position: absolute; inset: 0; max-width: 480px; margin: auto; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
+/* svh is the height with the browser's own bars showing, so they never cover a button. */
+.view { position: absolute; inset: 0 0 auto; height: 100%; height: 100svh; max-width: 480px; margin: auto; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
   padding: max(28px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(26px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left)); }
 #phone[data-view=join] #v-join, #phone[data-view=wait] #v-wait, #phone[data-view=play] #v-play, #phone[data-view=win] #v-win { opacity: 1; visibility: visible; transition-delay: 0s; }
 .view h1 { font-size: clamp(30px, 9.7vw, 38px); letter-spacing: -.04em; line-height: 1.05; }
@@ -108,7 +113,17 @@ h1, h2, b { font-weight: 600; }
 #v-wait p, #v-win p { margin: 12px 0 26px; }
 
 #head { min-height: 42px; white-space: nowrap; }
-#line { position: relative; flex: 1; min-height: 0; margin: 22px 0 16px; touch-action: none; }
+#v-play p { font-size: 18px; margin-top: 8px; }
+#v-play p:empty { display: none; }
+#left { height: 8px; border-radius: 4px; margin-top: 18px; overflow: hidden; }
+#left.on { background: var(--deep); }
+#left i { display: none; height: 100%; border-radius: 4px; background: var(--song); transform-origin: left; }
+#left.on i { display: block; }
+#area { flex: 1; min-height: 0; margin-top: 16px; }
+#line { position: relative; margin-bottom: 20px; touch-action: none; }
+#lock { white-space: nowrap; font-size: min(21px, 5.8vw); }
+#lock:enabled { animation: nudge 3.2s 5s infinite; }
+@keyframes nudge { 0%, 84%, 100% { transform: none; } 92% { transform: scale(1.035); } }
 .row, #mine { position: absolute; left: 0; width: 100%; display: flex; align-items: center; text-align: left; touch-action: none; }
 .row { height: var(--row); gap: 18px; transition: transform .5s var(--spring); }
 .row b, #mine.done b { font-size: min(36px, calc(var(--row) * .62)); letter-spacing: -.04em; width: 88px; flex: none; font-variant-numeric: tabular-nums; }
@@ -116,12 +131,13 @@ h1, h2, b { font-weight: 600; }
 .row span { color: var(--soft); }
 #mine { left: -12px; width: calc(100% + 24px); height: calc(var(--row) - 8px); padding: 0 20px 0 18px; gap: 16px; border-radius: min(18px, calc(var(--row) * .3)); background: var(--song); color: var(--ink); cursor: grab; z-index: 3; transition: transform .45s var(--spring), scale .25s var(--spring), rotate .25s; }
 #mine.drag { cursor: grabbing; scale: 1.05; rotate: -1.6deg; transition: scale .25s var(--spring), rotate .25s; }
-#mine b { font-size: min(25px, calc(var(--row) * .5)); letter-spacing: -.03em; white-space: nowrap; }
+#mine b { font-size: min(25px, 6.1vw, calc(var(--row) * .5)); letter-spacing: -.03em; white-space: nowrap; }
 #mine span { font-weight: 600; }
-#mine i { margin-left: auto; flex: none; width: 20px; height: 11px; border: solid var(--ink); border-width: 2.5px 0; }
+#mine svg { margin-left: auto; flex: none; height: min(34px, calc(var(--row) * .5)); }
+#mine span:empty { display: none; }
 #mine.done { padding-left: 12px; }
 #line.locked #mine { cursor: default; }
-#line.locked #mine i { display: none; }
+#line.locked #mine svg { display: none; }
 
 #flash { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; clip-path: circle(0 at 50% 55%); transition: clip-path .55s cubic-bezier(.6, 0, .2, 1); pointer-events: none; background: var(--song); color: var(--ink); }
 #flash.wrong { background: var(--deep); color: var(--text); }

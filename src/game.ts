@@ -2,6 +2,8 @@
 
 export const MAX_PLAYERS = 10
 export const MAX_NAME = 12
+/** How long everyone has to guess. */
+export const SECONDS = 30
 
 export interface Card {
   year: number
@@ -43,6 +45,15 @@ export const fits = (cards: Card[], slot: number, year: number): boolean =>
   slot >= 0 && slot <= cards.length && (slot === 0 || cards[slot - 1].year <= year) && (slot === cards.length || year <= cards[slot].year)
 
 export const rightSlot = (cards: Card[], year: number): number => cards.filter((card) => card.year < year).length
+
+/** The guess in words, such as "mellan 1983 och 2010". */
+export function guess(cards: Card[], slot: number): string {
+  if (!cards.length) return 'här'
+  if (slot === 0) return `före ${cards[0].year}`
+  if (slot === cards.length) return `efter ${cards[slot - 1].year}`
+  const [from, to] = [cards[slot - 1].year, cards[slot].year]
+  return from === to ? `${from}` : `mellan ${from} och ${to}`
+}
 
 export function insert(cards: Card[], card: Card): Card[] {
   const slot = rightSlot(cards, card.year)

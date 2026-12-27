@@ -43,13 +43,13 @@ const main = await connect(info.webSocketDebuggerUrl)
 
 const pages = []
 /** Every device gets its own browser profile, so it is its own player. */
-async function device(name, width, height, address = '/') {
-  const { browserContextId } = (await main.send('Target.createBrowserContext')).result
+async function device(name, width, height, address = '/', sameBrowserAs = null) {
+  const { browserContextId } = sameBrowserAs ?? (await main.send('Target.createBrowserContext')).result
   const { targetId } = (await main.send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true, width, height })).result
   const page = await connect(`ws://127.0.0.1:9399/devtools/page/${targetId}`)
   await Promise.all([page.send('Runtime.enable'), page.send('Log.enable'), page.send('Page.enable'), page.send('Emulation.setFocusEmulationEnabled', { enabled: true }), page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: width < 600 ? 2 : 1, mobile: width < 600 })])
   const self = {
-    name, errors: page.errors, send: page.send,
+    name, browserContextId, errors: page.errors, send: page.send,
     async run(expression) {
       const { result, exceptionDetails } = (await page.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true })).result
       if (exceptionDetails) throw new Error(`${name}: ${exceptionDetails.exception?.description}`)
@@ -78,14 +78,14 @@ const tv = (name, settings) => device(name, 1600, 900).then(async (screen) => {
   screen.code = await screen.text('#code')
   return screen
 })
-async function phone(name, code, width = 390, height = 844) {
-  const one = await device(name, width, height, `/${code}`)
+async function phone(name, code, width = 390, height = 844, sameBrowserAs = null) {
+  const one = await device(name, width, height, `/${code}`, sameBrowserAs)
   await one.run(`document.querySelector('#in-name').value = '${name}'; document.querySelector('#v-join .cta').click()`)
   return one
 }
 const phase = (screen, name, ms) => screen.until(`document.querySelector("#tv").dataset.phase === "${name}"`, name, ms)
 const playing = (screen, ms) => screen.until('document.querySelector("#tv").dataset.phase === "play" && document.querySelector("#question").textContent === "Vilket år?"', 'a song', ms ?? 25_000)
-const canAnswer = (one) => one.until('document.querySelector("#phone").dataset.view === "play" && document.querySelector("#lock").textContent === "Lås svaret"', 'the song on the phone')
+const canAnswer = (one) => one.until('document.querySelector("#phone").dataset.view === "play" && document.querySelector("#lock").textContent.startsWith("Gissa ")', 'the song on the phone')
 /** Moves the card with the arrow keys and locks. */
 async function answer(one, year, right) {
   await canAnswer(one)
@@ -133,6 +133,10 @@ const games = {
         for (let i = 1; i <= 5; i++) await mouse('mouseMoved', box.y + (way * box.row * i) / 5)
         await mouse('mouseReleased', box.y + way * box.row)
         expect((await casper.run('document.querySelector("#mine").style.transform')) !== box.top, 'the card to move when dragged')
+        const [card, button] = [await casper.text('#mine b'), await casper.text('#lock')]
+        expect(button === `Gissa ${card.toLowerCase()}` && /\d{4}/.test(button), `the button to say the guess, got "${card}" and "${button}"`)
+        expect(await casper.run('document.querySelector("#left").classList.contains("on")'), 'the time left on the phone')
+        expect((await screen.text('#waiting')) === 'Gissa på mobilen', 'the TV to say where to guess')
         await wait(1200)
         const heard = await screen.run('new Promise((done) => { let loud = 0; const end = performance.now() + 900; const look = () => { loud = Math.max(loud, listen().bass); performance.now() < end ? setTimeout(look, 30) : done(loud) }; look() })')
         expect(heard > 0.02, `sound from the song, got ${heard}`)
@@ -141,12 +145,20 @@ const games = {
       if (round === 2) {
         // Reload one phone after it has answered. The answer must still be there and still be locked.
         await answer(pappa, song.year, true)
-        await pappa.until('document.querySelector("#head").textContent === "Låst"', 'locked')
+        await pappa.until('document.querySelector("#head").textContent === "Du har gissat"', 'locked')
+        await screen.until('[...document.querySelectorAll(".player.in")].some((p) => p.textContent.includes("Pappa"))', 'the guess to reach the TV')
         await pappa.go(`/${screen.code}`)
-        await pappa.until('document.querySelector("#head").textContent === "Låst"', 'still locked after a reload')
+        await pappa.until('document.querySelector("#head").textContent === "Du har gissat"', 'still locked after a reload')
       }
-      await Promise.all([answer(casper, song.year, true), answer(mamma, song.year, true), answer(elsa, song.year, round % 2 === 0), ...(round === 2 ? [] : [answer(pappa, song.year, round < 3)])])
-      await phase(screen, 'reveal')
+      if (round === 4) {
+        await answer(mamma, song.year, true)
+        await screen.until('document.querySelector("#waiting").textContent === "1 av 4 har gissat"', 'the TV to count the guesses')
+        await wait(1000)
+        await screen.shot('tv-6-waiting')
+      }
+      await Promise.all([answer(casper, song.year, true), ...(round === 4 ? [] : [answer(mamma, song.year, true)]), answer(elsa, song.year, round % 2 === 0), ...(round === 2 ? [] : [answer(pappa, song.year, round < 3)])])
+      // Everyone has guessed, so the year comes right away and not when the time is up.
+      await phase(screen, 'reveal', 3000)
       if (round === 3) {
         await wait(2300)
         await Promise.all([screen.shot('tv-3-reveal'), casper.shot('phone-3-flash'), pappa.shot('phone-4-wrong')])
@@ -197,16 +209,48 @@ const games = {
     const started = Date.now()
     const sen = await phone('Sen', screen.code, 390, 667)
     await canAnswer(sen)
-    await screen.until('document.querySelectorAll(".player").length === 3', 'the late player')
+    // One phone joins and is then closed for good.
+    const borta = await phone('Borta', screen.code)
+    await canAnswer(borta)
+    await borta.send('Page.navigate', { url: 'about:blank' })
+    await screen.until('document.querySelectorAll(".player").length === 4', 'the late players')
     await phase(screen, 'reveal', 36_000)
     const took = (Date.now() - started) / 1000
     expect(took > 25 && took < 35, `time to run out after about 30 s, got ${took}`)
-    expect(!(await farmor.text('#lock')).includes('Lås'), 'the phones to lock by themselves')
+    expect(!(await farmor.text('#lock')).startsWith('Gissa'), 'the phones to lock by themselves')
     await Promise.all([farmor, morfar, sen].map(landed))
     expect(!(await farmor.run('document.querySelector("#flash b").textContent')).includes('sent'), 'the answers to arrive in time')
     log.push(`late player joined, time ran out after ${took.toFixed(0)} s and the answers still came in`)
 
+    // From now on nobody waits for the closed phone, until it's back.
+    await farmor.click('#lock')
+    await playing(screen)
+    const second = await screen.run('songNow()')
+    await Promise.all([farmor, morfar, sen].map((one) => answer(one, second.year, true)))
+    await phase(screen, 'reveal', 3000)
+    await borta.go(`/${screen.code}`)
+    await Promise.all([farmor, morfar, sen, borta].map(landed))
+    await farmor.click('#lock')
+    await playing(screen)
+    const third = await screen.run('songNow()')
+    await canAnswer(borta)
+    await Promise.all([farmor, morfar, sen].map((one) => answer(one, third.year, true)))
+    await screen.until('document.querySelector("#waiting").textContent === "Väntar på Borta"', 'the TV to wait for the one who came back')
+    await screen.shot('tv-7-last')
+    await wait(1500)
+    expect((await screen.run('document.querySelector("#tv").dataset.phase')) === 'play', 'the game to wait for the one who came back')
+    await answer(borta, third.year, true)
+    await phase(screen, 'reveal', 3000)
+    await Promise.all([farmor, morfar, sen, borta].map(landed))
+    log.push('nobody waits for a closed phone, and everyone waits again when it is back')
+    await screen.run('window.confirm = () => true; [...document.querySelectorAll(".player")].find((p) => p.textContent.includes("Borta")).click()')
+    await borta.until('document.querySelector("#problem").textContent.includes("inte med")', 'the removed player to be told')
+    await screen.until('document.querySelectorAll(".player").length === 3', 'the removed player to be gone')
+    log.push('a player can be removed from the TV')
+
     // The big screen is reloaded in the middle of the game.
+    await farmor.click('#lock')
+    await playing(screen)
     const before = await scores(screen)
     await screen.go('/')
     expect((await screen.text('#open')) === 'Fortsätt spelet', 'an offer to carry on')
@@ -222,7 +266,6 @@ const games = {
     await farmor.shot('small-2-play')
 
     // Someone leaves: the game must not wait for them.
-    await morfar.run('indexedDB.databases()')
     const song = await screen.run('songNow()')
     await answer(farmor, song.year, true)
     await answer(sen, song.year, false)
@@ -232,6 +275,24 @@ const games = {
     log.push('the game goes on when someone leaves')
     return log
   },
+}
+
+games['one person with everything on the same computer'] = async () => {
+  const screen = await tv('TV 3', { goal: 5 })
+  const me = await phone('Ensam', screen.code, 390, 700, screen)
+  await screen.until('document.querySelectorAll(".player").length === 1', 'the player')
+  await me.click('#start')
+  await playing(screen)
+  await canAnswer(me)
+  await wait(900)
+  await me.shot('phone-9-solo')
+  const { year } = await screen.run('songNow()')
+  const began = Date.now()
+  await answer(me, year, true)
+  await phase(screen, 'reveal', 3000)
+  await landed(me)
+  expect((await scores(screen)) === 'Ensam 2', 'the right score')
+  return [`the year came ${((Date.now() - began) / 1000).toFixed(1)} s after the guess, animation included`]
 }
 
 const live = {
