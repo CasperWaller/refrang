@@ -1,0 +1,23 @@
+# "Credits" stops pull requests that credit an AI tool. It runs again when the title or description is edited.
+name: Credits
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  credits:
+    name: Credits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-credits.mjs
