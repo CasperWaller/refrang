@@ -59,6 +59,7 @@ npm run dev
 | `npm run check` | Types, lint, tests and build |
 | `npm run test:rules` | Who can read and write what |
 | `npm run test:game` | Plays several games at once in a real browser |
+| `npm run start-issue 12` | Creates the branch for an issue, unless it's blocked |
 | `npm run deploy` | Checks everything and publishes |
 
 How to make a change, for people and coding agents: [AGENTS.md](AGENTS.md).

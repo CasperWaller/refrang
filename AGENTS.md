@@ -19,10 +19,13 @@ Every task goes **issue → branch → pull request**. Nothing is pushed straigh
 
 1. **Issue.** Reuse the task's issue, or open one from `.github/ISSUE_TEMPLATE/task.md` and fill in every
    section. Set a milestone and the area labels. Ask before assigning it to someone.
-2. **Blockers.** Look at the issue's "Blocked by" before starting. If anything there is open, say so and wait.
-3. **Branch** from an up-to-date `main`: `feature/<issue>-<thing>`, `fix/<issue>-<thing>` or `docs/<issue>-<thing>`.
+2. **Start** with `npm run start-issue <issue>`. It creates the branch from the latest `main`, such as `feature/12-pause`.
+   It says no if the issue is blocked, closed, someone else's or already in a pull request. Then say so and wait.
+   Never create the branch by hand to get around it.
+3. **Blocked issues** can't be merged. The check "Blocked" fails while anything in the issue's "Blocked by" is open.
 4. **Commit** in small steps that each build and pass the tests. Messages are short and imperative: `Add a loading phase`.
-5. **Pull request** into `main` with `Closes #<issue>` and the template filled in. Only tick a criterion you have verified.
+5. **Pull request** into `main` with `Closes #<issue>` and the template filled in. Without an issue it can't be
+   merged. Only tick a criterion you have verified.
 6. **Merge** when the checks pass and the review has no open P0 or P1 findings. P2 and P3 can stay open.
    An agent leaves the merge to the developer, unless they ask for it.
 
