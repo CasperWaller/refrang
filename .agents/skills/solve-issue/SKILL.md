@@ -14,6 +14,7 @@ If the developer named an issue, take that one. If they asked what to do next, r
 ```sh
 gh issue list --state open --json number,title,labels,assignees,milestone
 gh pr list
+gh api 'repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by' --jq '.[] | select(.state == "open") | .number'   # empty: not blocked
 ```
 
 Skip issues that are blocked, assigned to someone else or already in a pull request. Then go by priority (P0, P1, P2),
@@ -23,21 +24,23 @@ and prefer one that unblocks others.
 
 ```sh
 gh issue view <n> --comments
-gh api 'repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by' --jq '.[] | "\(.number) \(.state) \(.title)"'
 git status
 ```
 
-- If a blocker is open, name it and wait.
 - If there are uncommitted changes you didn't make, ask before doing anything with them.
 - If the issue leaves a choice to a person, such as colours, show the options and wait for the answer.
 
 ## 3. Branch
 
 ```sh
-git switch main && git pull
-git switch -c feature/<n>-<thing>   # or fix/ or docs/
+npm run start-issue <n>
 npm install
 ```
+
+It creates the branch from the latest `main`. If you're asked to continue an issue that already has a branch or a pull
+request of the developer's own, switch to that branch instead. For any other no, tell the developer why and wait. Never
+create the branch by hand to get around it. The check "Blocked" also stops the pull request if the issue is waiting for
+another one, but it doesn't notice if the issue is someone else's.
 
 ## 4. Build
 
