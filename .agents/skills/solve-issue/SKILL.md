@@ -37,7 +37,8 @@ npm install
 ```
 
 It creates the branch from the latest `main`. If it says no, tell the developer why and wait. Never create the branch by
-hand to get around it: the check "Blocked" stops the pull request anyway.
+hand to get around it. The check "Blocked" also stops the pull request if the issue is waiting for another one, but it
+doesn't notice if the issue is someone else's.
 
 ## 4. Build
 

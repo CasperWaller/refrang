@@ -1,22 +1,36 @@
-# "Blocked" stops pull requests for an issue that is waiting for another one, or that have no issue.
-name: Blocked
+# Sets "Blocked" on every open pull request: red if its issue is waiting for another one, or if it has no issue.
+# GitHub can't start a workflow when a blocker is added to an issue, so it also runs every 15 minutes.
+name: Blocked issues
 
 on:
-  pull_request:
+  # Always runs the version on main, so a pull request can't change its own check. Never check out its code here.
+  pull_request_target:
     types: [opened, synchronize, reopened, edited]
+  issues:
+    types: [closed, reopened]
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
   issues: read
   pull-requests: read
+  statuses: write
+
+# One at a time. A run that is replaced while it waits is no loss, because the next one looks at everything again.
+concurrency:
+  group: blocked
 
 jobs:
-  blocked:
-    name: Blocked
+  mark:
+    name: Mark blocked pull requests
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -24,4 +38,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PULL: ${{ github.event.pull_request.number }}

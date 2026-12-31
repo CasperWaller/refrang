@@ -2,7 +2,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
-import { api, blockersOf, issueNumbers, waitingFor } from './check-blocked.mjs'
+import { api, blockersOf, issueNumbers, list, waitingFor } from './check-blocked.mjs'
 
 /** Every reason not to start on the issue. None means go. */
 export function whyNot(issue, blockers, me, pulls) {
@@ -35,13 +35,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   const issue = api(`issues/${number}`)
   const me = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
-  const reasons = whyNot(issue, issue.pull_request ? [] : blockersOf(number), me, api('pulls?state=open&per_page=100'))
+  const reasons = whyNot(issue, issue.pull_request ? [] : blockersOf(number), me, list('pulls'))
   if (reasons.length) stop(`#${number} ${issue.title}`, "can't be started:", ...reasons.map((reason) => `- ${reason}`))
   if (git('status', '--porcelain')) stop("You have changes that aren't committed. Commit or stash them first.")
 
   const branch = branchName(issue)
+  git('fetch', 'origin')
   if (git('branch', '--all', '--list', branch, `origin/${branch}`)) stop(`The branch ${branch} is already there. Go on with: git switch ${branch}`)
-  git('fetch', 'origin', 'main')
   git('switch', '--no-track', '-c', branch, 'origin/main')
   console.log(`#${number} ${issue.title}\nYou are on ${branch}, from the latest main.`)
   if (!issue.assignees.length) console.log('Nobody is assigned to it yet.')

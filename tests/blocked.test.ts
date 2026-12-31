@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain script without types
-import { issueNumbers, waitingFor } from '../scripts/check-blocked.mjs'
+import { issueNumbers, verdict, waitingFor } from '../scripts/check-blocked.mjs'
 // @ts-expect-error a plain script without types
 import { branchName, whyNot } from '../scripts/start-issue.mjs'
 
@@ -22,6 +22,31 @@ describe('the issue of a pull request', () => {
     expect(issueNumbers('Closes #<!-- issue number -->', 'thing')).toEqual([])
     expect(issueNumbers('<!-- Closes #12 -->', 'thing')).toEqual([])
     expect(issueNumbers('Goes well with #12', 'release-2')).toEqual([])
+  })
+})
+
+describe('the mark on a pull request', () => {
+  const pull = (body: string | null) => ({ body, head: { ref: 'thing' } })
+  const found = () => ({})
+  it('is green when nothing blocks the issue', () => {
+    expect(verdict(pull('Closes #6'), found, () => [closed])).toEqual({ state: 'success', description: 'Nothing blocks #6' })
+  })
+  it('is red and names what the issue is waiting for', () => {
+    expect(verdict(pull('Closes #6'), found, () => [open, closed, { ...open, number: 8 }])).toEqual({ state: 'failure', description: '#6 is waiting for #4, #8' })
+    expect(verdict(pull('Closes #6, closes #7'), found, (number: number) => (number === 7 ? [open] : []))).toEqual({ state: 'failure', description: '#7 is waiting for #4' })
+  })
+  it('is red without an issue', () => {
+    expect(verdict(pull(null)).state).toBe('failure')
+    expect(verdict(pull('Closes #11'), () => ({ pull_request: {} }), () => []).state).toBe('failure')
+  })
+  it('is never green when GitHub does not answer', () => {
+    const silent = () => { throw new Error('No answer') }
+    expect(verdict(pull('Closes #6'), silent, () => []).state).toBe('error')
+    expect(verdict(pull('Closes #6'), found, silent).state).toBe('error')
+  })
+  it('fits in what GitHub allows', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...open, number: 100 + i }))
+    for (const text of [verdict(pull('Closes #6'), found, () => many), verdict(pull(''))]) expect(text.description.length).toBeLessThanOrEqual(140)
   })
 })
 
