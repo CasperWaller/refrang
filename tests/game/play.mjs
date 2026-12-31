@@ -218,6 +218,46 @@ const games = {
     return log
   },
 
+  async 'pause between songs'() {
+    const log = []
+    const screen = await tv('TV Pause', { goal: 5 })
+    const [anna, bo] = await Promise.all([phone('Anna', screen.code), phone('Bo', screen.code)])
+    await screen.until('document.querySelectorAll(".player").length === 2', 'two players')
+    await anna.click('#start')
+
+    // Pausing at the reveal stops the automatic next song.
+    let song = await playing(screen)
+    const guesser = song.name === 'Anna' ? anna : bo
+    const other = guesser === anna ? bo : anna
+    await answer(guesser, song.year, true)
+    await phase(screen, 'reveal', 3000)
+    await screen.click('#pause')
+    expect((await screen.text('#pause')) === 'Fortsätt', 'the pause button to offer continuing')
+    expect((await screen.text('#notice')).includes('Pausat'), 'the TV to explain that the game is paused')
+    await screen.shot('tv-14-paused')
+    await wait(10_500)
+    expect((await screen.run('document.querySelector("#tv").dataset.phase')) === 'reveal', 'no next song while paused')
+    await other.click('#lock')
+    song = await playing(screen)
+
+    // Pausing during a song takes effect only after the reveal.
+    await screen.click('#pause')
+    expect((await screen.text('#notice')).includes('Paus efter'), 'the TV to say the pause is pending')
+    await screen.click('#pause')
+    await screen.click('#pause')
+    const guesserTwo = song.name === 'Anna' ? anna : bo
+    await answer(guesserTwo, song.year, true)
+    await phase(screen, 'reveal', 3000)
+    expect((await screen.text('#pause')) === 'Fortsätt', 'the pending pause to become active at the reveal')
+    await wait(10_500)
+    expect((await screen.run('document.querySelector("#tv").dataset.phase')) === 'reveal', 'the reveal to stay paused')
+    await screen.run('document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "p", bubbles: true }))')
+    expect((await screen.text('#pause')) === 'Paus', 'P to take the pause back')
+    await phase(screen, 'play', 12_000)
+    log.push('Paus waits at the reveal when pressed there or during a song, and P or the phone can continue')
+    return log
+  },
+
   async 'the awkward cases'() {
     const log = []
     const screen = await tv('TV 2', { goal: 10 })

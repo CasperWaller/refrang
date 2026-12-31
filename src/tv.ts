@@ -47,7 +47,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     <section class="message" id="m-win"><div id="winner"></div><p id="won"></p></section>
     <div id="dock"></div><div id="track"></div><canvas id="effects" width="1600" height="900"></canvas>
   </div>
-  <div id="controls"><button id="next"></button><button id="skip">Byt låt</button><button id="settings-open">Inställningar</button><button id="full">Helskärm</button><button id="end">Avsluta</button></div>
+  <div id="controls"><button id="next"></button><button id="pause">Paus</button><button id="skip">Byt låt</button><button id="settings-open">Inställningar</button><button id="full">Helskärm</button><button id="end">Avsluta</button></div>
   <dialog id="settings"><form method="dialog"><h2>Inställningar</h2>
     <fieldset><legend>Låtar</legend><label><input type="radio" name="swedish" value="mix">Blandat</label><label><input type="radio" name="swedish" value="without">Utan svenska</label><label><input type="radio" name="swedish" value="only">Bara svenska</label></fieldset>
     <fieldset><legend>Från</legend>${[1950, 1960, 1970, 1980, 1990, 2000].map((year) => `<label><input type="radio" name="from" value="${year}">${year}</label>`).join('')}</fieldset>
@@ -74,6 +74,9 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   let coming: Promise<Ready> | null = null
   let current: Ready | null = null
   let opening = false
+  let pauseRequested = false
+  let paused = false
+  let moveTimer = 0
   /** Goes up with every new song, so one that arrives after someone pressed "Byt låt" is dropped. */
   let attempt = 0
   let stopWatching: (() => void)[] = []
@@ -131,6 +134,13 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
 
   function setPhase(phase: Room['phase'] | 'closed'): void {
     later.clear()
+    clearTimeout(moveTimer)
+    moveTimer = 0
+    if (phase !== 'reveal') paused = false
+    if (phase === 'play') {
+      pauseRequested = false
+      notice('')
+    }
     if (phase !== 'play') {
       attempt++
       tv.classList.remove('loading')
@@ -141,6 +151,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     tv.dataset.phase = phase
     tv.classList.remove('lit')
     find('#next').textContent = { closed: '', lobby: 'Starta spelet', play: 'Visa året', reveal: winner(room) ? 'Visa vinnaren' : 'Nästa låt', win: 'Spela igen' }[phase]
+    find('#pause').textContent = paused ? 'Fortsätt' : 'Paus'
   }
 
   const starsText = (count: number): string => '★'.repeat(Math.min(MAX_STARS, count))
@@ -399,6 +410,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (room.phase !== 'play' || !current) return
     const { year, title, artist } = current.song
     const { turn } = room
+    if (pauseRequested) paused = true
+    pauseRequested = false
     room = reveal(room, { year, title, artist }, placed, said)
     const ok = room.result!.ok
     save()
@@ -443,7 +456,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     later.do(() => (ok ? flyTo(turn) : missed(turn)), 4000)
     if (gained) later.do(() => starTo(turn), 4300)
     // Without a guess the player may be gone, so then the game waits for someone to press the button.
-    if (placed !== null) later.do(moveOn, NEXT_AFTER)
+    if (placed !== null && !paused) moveTimer = window.setTimeout(moveOn, NEXT_AFTER)
+    if (paused) notice('Pausat. Tryck på Nästa låt, mellanslag eller Fortsätt.')
   }
 
   function missed(id: string): void {
@@ -504,6 +518,11 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   }
 
   function moveOn(): void {
+    clearTimeout(moveTimer)
+    moveTimer = 0
+    paused = false
+    pauseRequested = false
+    notice('')
     if (room.phase === 'lobby') void startGame()
     else if (room.phase === 'play') showYear()
     else if (room.phase === 'reveal' && winner(room)) win()
@@ -527,6 +546,26 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   find('#open-new').onclick = () => void open(true)
   find('#to-phone').onclick = openPhone
   find('#next').onclick = moveOn
+  function togglePause(): void {
+    if (room.phase === 'play') {
+      pauseRequested = !pauseRequested
+      find('#pause').textContent = pauseRequested ? 'Ångra paus' : 'Paus'
+      notice(pauseRequested ? 'Paus efter denna låt.' : '')
+      return
+    }
+    if (room.phase === 'reveal') {
+      paused = !paused
+      clearTimeout(moveTimer)
+      moveTimer = 0
+      find('#pause').textContent = paused ? 'Fortsätt' : 'Paus'
+      if (paused) notice('Pausat. Tryck på Nästa låt, mellanslag eller Fortsätt.')
+      else {
+        notice('')
+        if (placed !== null) moveTimer = window.setTimeout(moveOn, NEXT_AFTER)
+      }
+    }
+  }
+  find('#pause').onclick = togglePause
   find('#skip').onclick = () => {
     if (room.phase !== 'play') return
     music.stop()
@@ -538,6 +577,10 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (confirm('Avsluta spelet för alla?')) void end()
   }
   document.onkeydown = (event) => {
+    if (event.key.toLowerCase() === 'p' && event.target === document.body && code) {
+      event.preventDefault()
+      togglePause()
+    }
     if ((event.key === ' ' || event.key === 'Enter') && event.target === document.body && code) {
       event.preventDefault()
       moveOn()

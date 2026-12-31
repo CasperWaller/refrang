@@ -24,7 +24,8 @@ Nobody new can join once a game has started, but a phone that reloads gets back 
 is skipped until it's back. Click a name on the big screen to remove someone.
 
 Move the mouse on the big screen for the buttons: settings (Swedish songs or not, from which year, how
-many songs to win), another song, full screen and end.
+many songs to win), another song, pause, full screen and end. Press **P** to pause or continue. The pause
+takes effect at the reveal, never while a song is playing.
 
 ## How it works
 
@@ -64,6 +65,7 @@ npm run dev
 | `npm run check` | Types, lint, tests and build |
 | `npm run test:rules` | Who can read and write what |
 | `npm run test:game` | Plays several games at once in a real browser |
+| `npm run start-issue 12` | Creates the branch for an issue, unless it's blocked |
 | `npm run deploy` | Checks everything and publishes |
 
 How to make a change, for people and coding agents: [AGENTS.md](AGENTS.md).
