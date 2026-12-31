@@ -91,6 +91,7 @@ h1, h2, b { font-weight: 600; }
 #controls button { padding: 10px 16px; border-radius: 11px; font-size: 16px; }
 #controls button:hover { background: var(--deep); }
 #controls #next { background: var(--text); color: var(--bg); }
+#tv:not([data-phase=play]):not([data-phase=reveal]) #pause { display: none; }
 #tv.loading #next, #tv:not([data-phase=play]) #skip, #tv:not([data-phase=lobby]) #settings-open { display: none; }
 #notice { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 7; background: var(--b); color: #fff; font-size: 20px; font-weight: 600; border-radius: 14px; padding: 14px 22px; max-width: 90vw; }
 #notice:empty { display: none; }
