@@ -6,7 +6,7 @@ import { allowed, DEFAULTS, draw, songKey, toSongs, unplayed, type Settings, typ
 import { calm, find, findAll, Later, LOGO, NO_CONTACT, safe, stayAwake, watchContact } from './dom'
 import { Effects } from './effects'
 import { signIn } from './firebase'
-import { addPlayer, firstSlot, newRoom, nextTurn, removePlayer, reveal, rightSlot, score, SECONDS, settle, startRound, whose, winner, type Card, type Room } from './game'
+import { addPlayer, firstSlot, MAX_STARS, named, namedWords, newRoom, nextTurn, removePlayer, reveal, rightSlot, score, SECONDS, settle, startRound, stars, whose, winner, type Card, type Room, type Said } from './game'
 import * as music from './music'
 import * as rooms from './rooms'
 import { pose, speaker, type Mood } from './speaker'
@@ -43,7 +43,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     <section class="message on" id="m-closed"><h1>Refräng</h1><p>Hör låten. Placera den rätt i tiden.</p><button class="big" id="open">Öppna ett spel</button><button class="quiet" id="open-new" hidden>Börja ett nytt spel</button><button class="quiet" id="to-phone">Gå med i ett spel</button></section>
     <section class="message" id="m-lobby"><p>Skanna, eller gå in på <b>${safe(location.host)}</b></p><div id="join"><div id="qr"></div><div id="code"></div></div></section>
     <section class="message" id="m-play"><h1 id="question"></h1><div id="bar"><i></i></div><p id="waiting"></p></section>
-    <section class="message" id="m-reveal"><div id="year"></div><div id="song"></div></section>
+    <section class="message" id="m-reveal"><div id="year"></div><div id="song"></div><p id="named"></p></section>
     <section class="message" id="m-win"><div id="winner"></div><p id="won"></p></section>
     <div id="dock"></div><div id="track"></div><canvas id="effects" width="1600" height="900"></canvas>
   </div>
@@ -69,6 +69,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   let slot = 0
   let placed: number | null = null
   let sure = false
+  /** What the player whose turn it is has written for the artist and the title. */
+  let said: Said = { artist: '', title: '' }
   let coming: Promise<Ready> | null = null
   let current: Ready | null = null
   let opening = false
@@ -141,6 +143,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     find('#next').textContent = { closed: '', lobby: 'Starta spelet', play: 'Visa året', reveal: winner(room) ? 'Visa vinnaren' : 'Nästa låt', win: 'Spela igen' }[phase]
   }
 
+  const starsText = (count: number): string => '★'.repeat(Math.min(MAX_STARS, count))
+
   function dock(): void {
     const longest = Math.max(4, ...room.order.map((id) => room.players[id].name.length))
     // Many people get two rows, with the score beside the name, so the names can stay large.
@@ -150,11 +154,11 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     find('#dock').classList.toggle('many', many)
     find('#dock').style.setProperty('--name', `${size}px`)
     find('#dock').style.setProperty('--columns', String(columns))
-    find('#dock').innerHTML = room.order.map((id) => `<div class="player${room.phase === 'lobby' || id === (winner(room) ?? room.turn) ? ' in' : ''}" data-player="${safe(id)}"><b>${safe(room.players[id].name)}</b><span>${room.phase === 'lobby' ? '' : room.players[id].cards.length}</span></div>`).join('')
+    find('#dock').innerHTML = room.order.map((id) => `<div class="player${room.phase === 'lobby' || id === (winner(room) ?? room.turn) ? ' in' : ''}" data-player="${safe(id)}"><b>${safe(room.players[id].name)}</b><span>${room.phase === 'lobby' ? '' : room.players[id].cards.length}</span><em>${starsText(room.phase === 'lobby' ? 0 : room.players[id].stars ?? 0)}</em></div>`).join('')
   }
 
   function lobby(): void {
-    room = { ...room, phase: 'lobby', goal: settings.goal, turn: '', song: null, result: null, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: [] }])) }
+    room = { ...room, phase: 'lobby', goal: settings.goal, turn: '', song: null, result: null, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: [], stars: 0 }])) }
     music.stop()
     effects.clear()
     notice('')
@@ -243,10 +247,14 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (room.order.join() !== before) {
       const seated = new Set(before.split(','))
       const numbers = new Map(findAll('.player').map((player) => [player.dataset.player, player.querySelector('span')!.textContent]))
+      const starred = new Map(findAll('.player').map((player) => [player.dataset.player, player.querySelector('em')!.textContent]))
       dock()
       for (const id of room.order) {
         // At the reveal a new point may already be on screen, but it isn't on the timeline yet.
-        if (room.phase === 'reveal' && numbers.has(id)) seat(id).querySelector('span')!.textContent = numbers.get(id)!
+        if (room.phase === 'reveal' && numbers.has(id)) {
+          seat(id).querySelector('span')!.textContent = numbers.get(id)!
+          seat(id).querySelector('em')!.textContent = starred.get(id)!
+        }
         if (!seated.has(id)) seat(id).animate([{ transform: 'translateY(50px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.3,1.6,.5,1)' })
       }
       // While a song is loading, the phones hear about it when the song starts.
@@ -279,6 +287,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   function onAnswers(next: Map<string, rooms.Answer>): void {
     const answer = next.get(room.turn)
     if (room.phase !== 'play' || !current || sure || answer?.round !== room.round) return
+    said = { artist: answer.artist ?? '', title: answer.title ?? '' }
     placed = slot = answer.slot
     arrangeTrack()
     if (!answer.sure) return
@@ -330,7 +339,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     deck = []
     // Someone at random begins, and then it goes round in the order people joined.
     const turn = room.order[Math.floor(Math.random() * room.order.length)]
-    room = { ...room, goal: settings.goal, turn, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: firstCard() }])) }
+    room = { ...room, goal: settings.goal, turn, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: firstCard(), stars: 0 }])) }
     mood('wide')
     hit = 1.8
     await nextRound()
@@ -345,6 +354,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     const first = room.phase === 'lobby'
     current = null
     placed = null
+    said = { artist: '', title: '' }
     sure = false
     timeStarted = 0
     room = settle(room)
@@ -389,7 +399,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (room.phase !== 'play' || !current) return
     const { year, title, artist } = current.song
     const { turn } = room
-    room = reveal(room, { year, title, artist }, placed)
+    room = reveal(room, { year, title, artist }, placed, said)
     const ok = room.result!.ok
     save()
     setPhase('reveal')
@@ -401,6 +411,9 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     shake = true
     find('#year').innerHTML = [...String(year)].map((digit) => `<i>${digit}</i>`).join('')
     find('#song').textContent = `${title}, ${artist}`
+    const words = namedWords(room.result!)
+    const gained = named(room.result) && stars(room, turn) > (room.players[turn].stars ?? 0)
+    find('#named').textContent = words && `${words}${gained ? ' – en stjärna!' : ''}`
     find('#m-play').animate([0, -1.6, 1.6, -2, 2, -2.4, 2.4, 0].map((turn) => ({ transform: `rotate(${turn}deg)` })), { duration: 900 })
 
     later.do(() => {
@@ -428,6 +441,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     // Then the scores take the place of the timeline.
     later.do(() => tv.classList.remove('track'), 3700)
     later.do(() => (ok ? flyTo(turn) : missed(turn)), 4000)
+    if (gained) later.do(() => starTo(turn), 4300)
     // Without a guess the player may be gone, so then the game waits for someone to press the button.
     if (placed !== null) later.do(moveOn, NEXT_AFTER)
   }
@@ -436,6 +450,13 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (!room.players[id]) return
     seat(id).classList.remove('in')
     seat(id).animate([0, -14, 12, -9, 6, 0].map((x) => ({ transform: `translateX(${x}px)` })), 450)
+  }
+
+  /** The star is added to the score where the player's name is. */
+  function starTo(id: string): void {
+    if (!room.players[id]) return
+    seat(id).querySelector('em')!.textContent = starsText(stars(room, id))
+    seat(id).animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.2)', offset: 0.35 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3,1.4,.5,1)' })
   }
 
   /** A note flies from the year to everyone who was right, and their score goes up when it lands. */
