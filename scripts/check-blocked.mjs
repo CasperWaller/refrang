@@ -39,6 +39,16 @@ export function verdict(pull, issueOf = (number) => api(`issues/${number}`), blo
   }
 }
 
+/** One mark for each commit. If several pull requests have the same one, it's only green when all of them are. */
+export function marks(pulls, verdictOf = verdict) {
+  const found = new Map()
+  for (const pull of pulls) {
+    const next = { ...verdictOf(pull), number: pull.number }
+    if ((found.get(pull.head.sha)?.state ?? 'success') === 'success') found.set(pull.head.sha, next)
+  }
+  return found
+}
+
 /** The mark that is there now. If GitHub doesn't say, the new one is set anyway, so an old green one never stays by accident. */
 export function markOn(commit, statusOf = (sha) => api(`commits/${sha}/status`)) {
   try {
@@ -50,16 +60,15 @@ export function markOn(commit, statusOf = (sha) => api(`commits/${sha}/status`))
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let failed = false
-  for (const pull of list('pulls')) {
+  for (const [commit, { state, description, number }] of marks(list('pulls'))) {
     try {
-      const { state, description } = verdict(pull)
-      console.log(`Pull request #${pull.number}: ${state}. ${description}`)
+      console.log(`Pull request #${number}: ${state}. ${description}`)
       // Only when it's new, because GitHub takes at most 1000 for each commit.
-      const now = markOn(pull.head.sha)
+      const now = markOn(commit)
       if (now?.state === state && now.description === description) continue
-      gh('-X', 'POST', `repos/{owner}/{repo}/statuses/${pull.head.sha}`, '-f', 'context=Blocked', '-f', `state=${state}`, '-f', `description=${description}`)
+      gh('-X', 'POST', `repos/{owner}/{repo}/statuses/${commit}`, '-f', 'context=Blocked', '-f', `state=${state}`, '-f', `description=${description}`)
     } catch (error) {
-      console.error(`Pull request #${pull.number} could not be marked: ${error.message}`)
+      console.error(`Pull request #${number} could not be marked: ${error.message}`)
       failed = true
     }
   }

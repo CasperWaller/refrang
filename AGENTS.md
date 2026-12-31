@@ -33,6 +33,9 @@ Every task goes **issue → branch → pull request**. Nothing is pushed straigh
 Never force-push, use `--no-verify` or merge past a failing check. One issue, one branch, one pull request.
 If the work grows, open a new issue.
 
+What a merge needs is in `.github/rulesets/protect-main.json`. GitHub doesn't read that file by itself, so when it changes,
+the developer has to update the rules under Settings → Rules too. Until then a new check is only a warning.
+
 ## No AI credit lines, ever
 
 - Commit with the developer's own git identity. Never change `user.name` or `user.email`.

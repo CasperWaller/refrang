@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain script without types
-import { issueNumbers, markOn, verdict, waitingFor } from '../scripts/check-blocked.mjs'
+import { issueNumbers, markOn, marks, verdict, waitingFor } from '../scripts/check-blocked.mjs'
 // @ts-expect-error a plain script without types
 import { branchName, whyNot } from '../scripts/start-issue.mjs'
 
@@ -48,6 +48,20 @@ describe('the mark on a pull request', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ ...open, number: 100 + i }))
     const all = many.map((one) => `Closes #${one.number}`).join(', ')
     for (const text of [verdict(pull('Closes #6'), found, () => many), verdict(pull(all), found, () => []), verdict(pull(''))]) expect(text.description.length).toBeLessThanOrEqual(140)
+  })
+})
+
+describe('pull requests with the same commit', () => {
+  const pull = (number: number, sha: string) => ({ number, head: { sha } })
+  const states = (red: number[]) => ({ number }: { number: number }) => ({ state: red.includes(number) ? 'failure' : 'success', description: '' })
+  it('are only green when all of them are, in any order', () => {
+    const pulls = [pull(1, 'a'), pull(2, 'a'), pull(3, 'b')]
+    for (const red of [1, 2]) {
+      const found = marks(pulls, states([red]))
+      expect(found.get('a')).toMatchObject({ state: 'failure', number: red })
+      expect(found.get('b').state).toBe('success')
+    }
+    expect(marks(pulls, states([])).get('a').state).toBe('success')
   })
 })
 
