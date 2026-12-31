@@ -137,8 +137,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     clearTimeout(moveTimer)
     moveTimer = 0
     if (phase !== 'reveal') paused = false
-    // A pause asked for while the song loads still counts when it starts.
-    if (phase !== 'play') pauseRequested = false
+    // A pause asked for during a round still counts if the song is changed or has to load again.
+    if (!inRound(phase)) pauseRequested = false
     if (inRound(phase)) notice('')
     else attempt++
     tv.classList.toggle('track', inRound(phase) || phase === 'reveal')

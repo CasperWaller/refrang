@@ -491,12 +491,15 @@ const games = {
     await hold(true)
     await screen.click('#skip')
     await Promise.all(all.map((one) => loads(one, 3000)))
+    await screen.click('#pause')
     await screen.click('#skip')
     await wait(600)
     expect(await isReady(second), 'the same player to wait for another song')
     await hold(false)
     song = await playing(screen)
     expect(song.name === second.name, `${second.name} to keep the turn, got ${song.name}`)
+    expect((await screen.text('#pause')) === 'Ångra paus', 'the pause to be remembered when the song is changed')
+    await screen.click('#pause')
 
     // The player leaves while the song loads, and the next one hears about it at once. Another phone is closed.
     await hold(true)
