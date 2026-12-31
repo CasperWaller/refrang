@@ -21,7 +21,8 @@ export interface Result {
   slot: number | null
   ok: boolean
 }
-export type Phase = 'lobby' | 'play' | 'reveal' | 'win'
+/** While it's loading, everyone knows whose turn it is, but there's no song to guess yet. */
+export type Phase = 'lobby' | 'loading' | 'play' | 'reveal' | 'win'
 
 /** What the big screen shares with every phone. The song is only in here once the year is revealed. */
 export interface Room {
@@ -88,7 +89,10 @@ export function nextTurn(room: Room, isHere: (id: string) => boolean): string {
   return line.find(isHere) ?? line[0] ?? ''
 }
 
-export const startRound = (room: Room, turn: string): Room => ({ ...room, phase: 'play', round: room.round + 1, turn, song: null, result: null })
+/** The turn changes at once. The song may still have to load, and nobody can guess until `startSong`. */
+export const startRound = (room: Room, turn: string): Room => ({ ...room, phase: 'loading', round: room.round + 1, turn, song: null, result: null })
+
+export const startSong = (room: Room): Room => ({ ...room, phase: 'play' })
 
 export function reveal(room: Room, song: PlayedSong, slot: number | null): Room {
   return { ...room, phase: 'reveal', song, result: { slot, ok: slot !== null && fits(room.players[room.turn].cards, slot, song.year) } }

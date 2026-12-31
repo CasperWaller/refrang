@@ -17,12 +17,12 @@ service cloud.firestore {
         let next = request.resource.data;
         return next.keys().hasOnly(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
           && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
-          && next.phase in ['lobby', 'play', 'reveal', 'win']
+          && next.phase in ['lobby', 'loading', 'play', 'reveal', 'win']
           && next.round is int && next.goal is int && next.goal <= 10 && next.turn is string
           && next.order is list && next.order.size() <= 10
           && next.players is map && next.players.size() <= 10
           && (next.result == null || (next.result is map && next.result.size() <= 2))
-          // The answer must never reach the phones while the song is playing.
+          // The answer must never reach the phones while the song is loading or playing.
           && (next.song == null || next.phase == 'reveal');
       }
 

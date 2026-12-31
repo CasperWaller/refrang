@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, nextTurn, place, removePlayer, reveal, rightSlot, score, settle, startRound, whose, winner, type Room } from '../src/game'
+import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, nextTurn, place, removePlayer, reveal, rightSlot, score, settle, startRound, startSong, whose, winner, type Room } from '../src/game'
 
 const card = (year: number) => ({ year, title: String(year) })
 const line = [card(1970), card(1985), card(1985), card(2001)]
 const song = (year: number) => ({ year, title: 'Låt', artist: 'Någon' })
 const table = (goal = 10): Room => {
   const room = ['a', 'b', 'c'].reduce((all, id) => addPlayer(all, id, id.toUpperCase()), newRoom(goal))
-  return startRound({ ...room, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: line }])) }, 'a')
+  return startSong(startRound({ ...room, players: Object.fromEntries(room.order.map((id) => [id, { ...room.players[id], cards: line }])) }, 'a'))
 }
 
 describe('placing a song', () => {
@@ -57,9 +57,21 @@ describe('a turn', () => {
     for (const slot of [0, null]) expect(['a', 'b', 'c'].map((id) => score(settle(reveal(table(), song(1980), slot)), id))).toEqual([4, 4, 4])
   })
   it('never shares the song before the year is shown', () => {
-    const next = startRound(settle(reveal(table(), song(1980), 1)), 'b')
-    expect(next.song).toBeNull()
-    expect(JSON.stringify(next)).not.toContain('Någon')
+    const loading = startRound(settle(reveal(table(), song(1980), 1)), 'b')
+    for (const next of [loading, startSong(loading)]) {
+      expect(next.song).toBeNull()
+      expect(JSON.stringify(next)).not.toContain('Någon')
+    }
+  })
+  it('changes at once, also when the song has to load', () => {
+    const loading = startRound(settle(reveal(table(), song(1980), 1)), 'b')
+    expect(loading).toMatchObject({ phase: 'loading', round: 2, turn: 'b', result: null })
+    expect(score(loading, 'a')).toBe(5)
+    expect(startSong(loading)).toEqual({ ...loading, phase: 'play' })
+  })
+  it('goes on to the right player when someone leaves while the song loads', () => {
+    const room = removePlayer(startRound(table(), 'b'), 'b')
+    expect(startRound(room, nextTurn(room, everyone))).toMatchObject({ phase: 'loading', round: 3, turn: 'c' })
   })
   it('goes round in the order people joined', () => {
     let room = table()
@@ -96,7 +108,7 @@ describe('people', () => {
     expect(all.every((name) => name.length <= 13)).toBe(true)
   })
   it('cannot join once the game has started', () => {
-    for (const room of [table(), reveal(table(), song(1980), 1), settle(reveal(table(5), song(1980), 1))]) expect(addPlayer(room, 'd', 'Sen')).toBe(room)
+    for (const room of [table(), startRound(table(), 'b'), reveal(table(), song(1980), 1), settle(reveal(table(5), song(1980), 1))]) expect(addPlayer(room, 'd', 'Sen')).toBe(room)
   })
   it('can leave, also when it is their turn', () => {
     const room = removePlayer(reveal(table(), song(1980), 1), 'a')
