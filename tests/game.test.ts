@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPlayer, fits, guess, insert, MAX_PLAYERS, names, newRoom, nextTurn, place, removePlayer, reveal, rightSlot, score, settle, startRound, whose, winner, type Room } from '../src/game'
+import { addPlayer, fits, guess, insert, MAX_PLAYERS, MAX_STARS, named, namedWords, names, newRoom, nextTurn, place, removePlayer, reveal, rightSlot, score, settle, stars, startRound, whose, winner, type Room, type Said } from '../src/game'
 
 const card = (year: number) => ({ year, title: String(year) })
 const line = [card(1970), card(1985), card(1985), card(2001)]
@@ -47,7 +47,7 @@ const everyone = () => true
 describe('a turn', () => {
   it('gives the song to the player whose turn it is if they were right, once', () => {
     const shown = reveal(table(), song(1980), 1)
-    expect(shown.result).toEqual({ slot: 1, ok: true })
+    expect(shown.result).toEqual({ slot: 1, ok: true, artist: null, title: null })
     expect(['a', 'b', 'c'].map((id) => score(shown, id))).toEqual([5, 4, 4])
     const after = settle(shown)
     expect(['a', 'b', 'c'].map((id) => score(after, id))).toEqual([5, 4, 4])
@@ -108,5 +108,76 @@ describe('people', () => {
   it('are listed the way you say it', () => {
     expect([names([]), names(['Mamma']), names(['Mamma', 'Pappa']), names(['Mamma', 'Pappa', 'Elsa'])]).toEqual(['', 'Mamma', 'Mamma och Pappa', 'Mamma, Pappa och Elsa'])
     expect(['Elsa', 'Mats', 'Alex'].map(whose)).toEqual(['Elsas', 'Mats', 'Alex'])
+  })
+})
+
+describe('guessing the artist and the title', () => {
+  const abba = { year: 1976, title: 'Dancing Queen', artist: 'ABBA' }
+  const check = (said: Partial<Said>, played = abba) => reveal(table(), played, 1, { artist: '', title: '', ...said }).result!
+  it('ignores capitals, accents, brackets, "The" and "feat."', () => {
+    expect(check({ artist: 'abba', title: 'DANCING QUEEN' })).toMatchObject({ artist: true, title: true })
+    expect(check({ artist: 'Beatles', title: 'Café' }, { year: 1970, title: 'Cafe (Remastered)', artist: 'The Beatles' })).toMatchObject({ artist: true, title: true })
+    expect(check({ artist: 'Mark Ronson', title: 'Uptown Funk' }, { year: 2014, title: 'Uptown Funk (feat. Bruno Mars)', artist: 'Mark Ronson feat. Bruno Mars' })).toMatchObject({ artist: true, title: true })
+    expect(check({ title: 'Uptown Funk' }, { year: 2014, title: 'Uptown Funk feat. Bruno Mars', artist: 'Mark Ronson' }).title).toBe(true)
+  })
+  it('takes one of several artists, or all of them', () => {
+    const duo = { year: 1986, title: 'Take My Breath Away', artist: 'Giorgio Moroder & Berlin' }
+    expect(check({ artist: 'Berlin' }, duo).artist).toBe(true)
+    expect(check({ artist: 'Giorgio Moroder and Berlin' }, duo).artist).toBe(true)
+    expect(check({ artist: 'Madonna' }, duo).artist).toBe(false)
+  })
+  it('allows a small spelling mistake in a long name, and none in a short one', () => {
+    expect(check({ title: 'Dancin Queen' }).title).toBe(true)
+    expect(check({ title: 'Dancing Queene' }).title).toBe(true)
+    expect(check({ title: 'Dancing Quin' }).title).toBe(true)
+    expect(check({ title: 'Dancing Duck' }).title).toBe(false)
+    expect(check({ artist: 'ABBO' }).artist).toBe(false)
+    expect(check({ artist: 'Abbe', title: 'Dancing Queen' }).artist).toBe(false)
+  })
+  it('is wrong for something else, and nothing if nothing is written', () => {
+    expect(check({ artist: 'Queen', title: 'Dancing' })).toMatchObject({ artist: false, title: false })
+    expect(check({})).toMatchObject({ artist: null, title: null })
+    expect(check({ artist: '   ' }).artist).toBeNull()
+    expect(check({ artist: '???' }).artist).toBe(false)
+  })
+  it('gives one star for both right, whether or not the year was', () => {
+    for (const slot of [1, 0]) {
+      const shown = reveal(table(), abba, slot, { artist: 'ABBA', title: 'Dancing Queen' })
+      expect(named(shown.result)).toBe(true)
+      expect(stars(shown, 'a')).toBe(1)
+      expect(stars(shown, 'b')).toBe(0)
+      expect(settle(shown).players.a.stars).toBe(1)
+    }
+  })
+  it('gives no star for only one of them, or for none', () => {
+    for (const said of [{ artist: 'ABBA' }, { title: 'Dancing Queen' }, {}, { artist: 'ABBA', title: 'Waterloo' }]) {
+      const shown = reveal(table(), abba, 1, { artist: '', title: '', ...said })
+      expect(stars(shown, 'a')).toBe(0)
+      expect(settle(shown).players.a.stars).toBe(0)
+    }
+  })
+  it('never gives more than the most a player can hold', () => {
+    let room = table()
+    for (let i = 0; i < MAX_STARS + 2; i++) room = startRound(settle(reveal(room, abba, 0, { artist: 'ABBA', title: 'Dancing Queen' })), 'a')
+    expect(room.players.a.stars).toBe(MAX_STARS)
+  })
+  it('counts stars from before they were saved as none', () => {
+    const { stars: _gone, ...old } = table().players.a
+    const room = { ...table(), players: { ...table().players, a: old } }
+    expect(stars(room, 'a')).toBe(0)
+    expect(settle(reveal(room, abba, 1, { artist: 'ABBA', title: 'Dancing Queen' })).players.a.stars).toBe(1)
+  })
+  it('says how it went', () => {
+    const words = (said: Partial<Said>) => namedWords(check(said))
+    expect(words({ artist: 'ABBA', title: 'Dancing Queen' })).toBe('Rätt artist och låt')
+    expect(words({ artist: 'ABBA' })).toBe('Bara artisten var rätt')
+    expect(words({ title: 'Dancing Queen' })).toBe('Bara låten var rätt')
+    expect(words({ artist: 'Queen' })).toBe('Fel artist och låt')
+    expect(words({})).toBe('')
+  })
+  it('keeps the answer out of the room until the reveal', () => {
+    const next = startRound(settle(reveal(table(), abba, 0, { artist: 'ABBA', title: 'Dancing Queen' })), 'b')
+    expect(next.result).toBeNull()
+    expect(JSON.stringify(next)).not.toContain('Dancing')
   })
 })
