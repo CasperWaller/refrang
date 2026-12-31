@@ -19,6 +19,9 @@ export const api = (path) => gh(`repos/{owner}/{repo}/${path}`)
 export const list = (path) => gh('--paginate', '--slurp', `repos/{owner}/{repo}/${path}?per_page=100`).flat()
 export const blockersOf = (number) => list(`issues/${number}/dependencies/blocked_by`)
 
+/** GitHub allows 140 characters. */
+const short = (text) => text.slice(0, 140)
+
 /** What to show on a pull request. If GitHub doesn't answer it's an error, so nothing passes by accident. */
 export function verdict(pull, issueOf = (number) => api(`issues/${number}`), blockers = blockersOf) {
   const numbers = issueNumbers(pull.body ?? '', pull.head.ref)
@@ -29,11 +32,19 @@ export function verdict(pull, issueOf = (number) => api(`issues/${number}`), blo
       const waiting = waitingFor(blockers(number)).map((one) => one.split(' ')[0])
       return waiting.length ? [`#${number} is waiting for ${waiting.join(', ')}`] : []
     })
-    // GitHub allows 140 characters.
-    if (problems.length) return { state: 'failure', description: problems.join('. ').slice(0, 140) }
-    return { state: 'success', description: `Nothing blocks ${numbers.map((number) => `#${number}`).join(', ')}` }
+    if (problems.length) return { state: 'failure', description: short(problems.join('. ')) }
+    return { state: 'success', description: short(`Nothing blocks ${numbers.map((number) => `#${number}`).join(', ')}`) }
   } catch {
-    return { state: 'error', description: "Could not look up the issue. It's tried again within 15 minutes." }
+    return { state: 'error', description: "Could not look up the issue. It's tried again soon." }
+  }
+}
+
+/** The mark that is there now. If GitHub doesn't say, the new one is set anyway, so an old green one never stays by accident. */
+export function markOn(commit, statusOf = (sha) => api(`commits/${sha}/status`)) {
+  try {
+    return statusOf(commit).statuses.find((one) => one.context === 'Blocked')
+  } catch {
+    return undefined
   }
 }
 
@@ -44,7 +55,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { state, description } = verdict(pull)
       console.log(`Pull request #${pull.number}: ${state}. ${description}`)
       // Only when it's new, because GitHub takes at most 1000 for each commit.
-      const now = api(`commits/${pull.head.sha}/status`).statuses.find((one) => one.context === 'Blocked')
+      const now = markOn(pull.head.sha)
       if (now?.state === state && now.description === description) continue
       gh('-X', 'POST', `repos/{owner}/{repo}/statuses/${pull.head.sha}`, '-f', 'context=Blocked', '-f', `state=${state}`, '-f', `description=${description}`)
     } catch (error) {

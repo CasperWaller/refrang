@@ -23,7 +23,7 @@ Every task goes **issue → branch → pull request**. Nothing is pushed straigh
    It says no if the issue is blocked, closed, someone else's or already in a pull request. Then say so and wait.
    Never create the branch by hand to get around it.
 3. **Blocked issues** can't be merged. The check "Blocked" is red while anything in the issue's "Blocked by" is open.
-   It changes by itself within 15 minutes when a blocker is added or closed.
+   It looks again when an issue is closed and about every 15 minutes, so a new blocker can take a while to show.
 4. **Commit** in small steps that each build and pass the tests. Messages are short and imperative: `Add a loading phase`.
 5. **Pull request** into `main` with `Closes #<issue>` and the template filled in. Without an issue it can't be
    merged. Only tick a criterion you have verified.

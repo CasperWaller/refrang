@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain script without types
-import { issueNumbers, verdict, waitingFor } from '../scripts/check-blocked.mjs'
+import { issueNumbers, markOn, verdict, waitingFor } from '../scripts/check-blocked.mjs'
 // @ts-expect-error a plain script without types
 import { branchName, whyNot } from '../scripts/start-issue.mjs'
 
@@ -46,7 +46,19 @@ describe('the mark on a pull request', () => {
   })
   it('fits in what GitHub allows', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ ...open, number: 100 + i }))
-    for (const text of [verdict(pull('Closes #6'), found, () => many), verdict(pull(''))]) expect(text.description.length).toBeLessThanOrEqual(140)
+    const all = many.map((one) => `Closes #${one.number}`).join(', ')
+    for (const text of [verdict(pull('Closes #6'), found, () => many), verdict(pull(all), found, () => []), verdict(pull(''))]) expect(text.description.length).toBeLessThanOrEqual(140)
+  })
+})
+
+describe('the mark that is there now', () => {
+  it('is found among the others', () => {
+    const mark = { context: 'Blocked', state: 'success' }
+    expect(markOn('abc', () => ({ statuses: [{ context: 'Other' }, mark] }))).toEqual(mark)
+    expect(markOn('abc', () => ({ statuses: [] }))).toBeUndefined()
+  })
+  it('counts as missing when GitHub does not answer, so a new one is set', () => {
+    expect(markOn('abc', () => { throw new Error('No answer') })).toBeUndefined()
   })
 })
 
