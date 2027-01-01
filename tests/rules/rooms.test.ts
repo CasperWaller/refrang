@@ -78,6 +78,45 @@ describe('rooms', () => {
   })
 })
 
+describe('expiry', () => {
+  const hours = (n: number) => Timestamp.fromMillis(Date.now() + n * 3600_000)
+  const open = (expires?: unknown) => setDoc(doc(as('tv'), 'rooms/4827'), { ...shared(newRoom(10)), ...(expires === undefined ? {} : { expires }) })
+  it('is optional on a room, so a game that was open at the release still works', async () => {
+    await assertSucceeds(open())
+  })
+  it('on a room may be at most two days away', async () => {
+    await assertSucceeds(open(hours(47)))
+    await assertFails(open(hours(49)))
+    await assertFails(open(hours(24 * 365)))
+    await assertFails(open('tomorrow'))
+  })
+  it('cannot be moved on an open room', async () => {
+    await open(hours(47))
+    await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { expires: hours(48) }))
+  })
+  it('on players and answers is the same as on their room', async () => {
+    const expires = hours(47)
+    await env.withSecurityRulesDisabled((admin) => setDoc(doc(admin.firestore(), 'rooms/4827'), { ...shared(playing, Timestamp.now()), expires }))
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/players/mamma'), { ...player, expires }))
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, expires }))
+    await assertFails(setDoc(doc(as('elsa'), 'rooms/4827/players/elsa'), { ...player, expires: hours(24 * 365) }))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, expires: hours(24 * 365) }))
+  })
+  it('is missing from players in a room that has none', async () => {
+    await put(playing)
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/players/mamma'), player))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/players/mamma'), { ...player, expires: hours(47) }))
+  })
+  it('lets a new screen remove what is left from an older game with the same code', async () => {
+    await put(playing, Timestamp.fromMillis(Date.now() - 13 * 3600_000))
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/players/mamma'), player))
+    await assertSucceeds(setDoc(doc(as('other'), 'rooms/4827'), { ...shared(newRoom(10)), host: 'other', game: 'f'.repeat(36) }))
+    const older = query(collection(as('other'), 'rooms/4827/players'), where('game', '!=', 'f'.repeat(36)))
+    const found = await assertSucceeds(getDocs(older))
+    await assertSucceeds(deleteDoc(found.docs[0].ref))
+  })
+})
+
 describe('players', () => {
   beforeEach(() => put(playing))
   it('write only their own name', async () => {
