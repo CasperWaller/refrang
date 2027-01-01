@@ -14,6 +14,11 @@ can follow the card on the big screen. If you're right, the song goes on your ti
 the 30 seconds run out, nobody gets it. Either way the next player gets a new song. Two songs from the same
 year can go in either order.
 
+You can also type the artist and the title of the song above the timeline. Get both right, and you earn a
+star, whatever the year turns out to be. Capitals, accents, "feat." and small spelling mistakes don't matter.
+Having one of them right gives nothing. Nobody can hold more than three stars. They are
+shown under the names on the big screen.
+
 Up to ten people can play. Someone at random begins, and then it goes round in the order people joined.
 Nobody new can join once a game has started, but a phone that reloads gets back in. A phone that is closed
 is skipped until it's back. Click a name on the big screen to remove someone.

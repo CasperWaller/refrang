@@ -1,9 +1,13 @@
 /** The rules of the game, without any screen, sound or network. */
 
+import { simple } from './apple'
+
 export const MAX_PLAYERS = 10
 export const MAX_NAME = 12
 /** How long everyone has to guess. */
 export const SECONDS = 30
+/** Most stars a player can hold at once. */
+export const MAX_STARS = 3
 
 export interface Card {
   year: number
@@ -15,11 +19,21 @@ export interface PlayedSong extends Card {
 export interface Player {
   name: string
   cards: Card[]
+  /** Earned by guessing the artist and the title. Games that were open before stars came have none saved. */
+  stars?: number
 }
 export interface Result {
   /** Where the player put the song, or null if there was no guess in time. */
   slot: number | null
   ok: boolean
+  /** Whether the artist and the title were right, or null if the player left that field empty. */
+  artist: boolean | null
+  title: boolean | null
+}
+/** What the player wrote for the artist and the title. */
+export interface Said {
+  artist: string
+  title: string
 }
 export type Phase = 'lobby' | 'play' | 'reveal' | 'win'
 
@@ -69,7 +83,7 @@ export function addPlayer(room: Room, id: string, name: string): Room {
   const taken = new Set(room.order.map((other) => room.players[other].name))
   let unique = name
   for (let n = 2; taken.has(unique); n++) unique = `${name.slice(0, MAX_NAME - 2)} ${n}`
-  return { ...room, order: [...room.order, id], players: { ...room.players, [id]: { name: unique, cards: [] } } }
+  return { ...room, order: [...room.order, id], players: { ...room.players, [id]: { name: unique, cards: [], stars: 0 } } }
 }
 
 /** If it was their turn, the turn goes back one step, so the one after them is next. */
@@ -90,8 +104,56 @@ export function nextTurn(room: Room, isHere: (id: string) => boolean): string {
 
 export const startRound = (room: Room, turn: string): Room => ({ ...room, phase: 'play', round: room.round + 1, turn, song: null, result: null })
 
-export function reveal(room: Room, song: PlayedSong, slot: number | null): Room {
-  return { ...room, phase: 'reveal', song, result: { slot, ok: slot !== null && fits(room.players[room.turn].cards, slot, song.year) } }
+/** How many mistakes in a name still count as right: none in a short one, more in a long one. */
+const allowed = (length: number): number => (length <= 4 ? 0 : length <= 9 ? 1 : 2)
+
+function apart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+
+/** Capitals, accents, brackets, "The" and "feat." don't matter. */
+const plain = (text: string): string => simple(text.replace(/[\s([]+(feat|ft|featuring)\b.*$/i, ''))
+
+/** The whole artist, and each one of them if there are several, since "Abba" is enough for "ABBA & Friends". */
+const artistNames = (artist: string): string[] => [artist, ...artist.split(/\s+(?:&|and|och|x|vs\.?)\s+|\s*[,/]\s*/i)]
+
+/** Null if nothing was written. */
+function right(written: string, names: string[]): boolean | null {
+  const wanted = plain(written)
+  if (!wanted) return written.trim() ? false : null
+  return names.some((name) => {
+    const real = plain(name)
+    return !!real && apart(wanted, real) <= allowed(real.length)
+  })
+}
+
+export function reveal(room: Room, song: PlayedSong, slot: number | null, said: Said = { artist: '', title: '' }): Room {
+  const ok = slot !== null && fits(room.players[room.turn].cards, slot, song.year)
+  return { ...room, phase: 'reveal', song, result: { slot, ok, artist: right(said.artist, artistNames(song.artist)), title: right(said.title, [song.title]) } }
+}
+
+/** Both the artist and the title were right, whether or not the year was. */
+export const named = (result: Result | null): boolean => !!result?.artist && !!result.title
+
+/** Stars a player has. The one whose turn it is gets theirs at the reveal, as with the card. */
+export function stars(room: Room, id: string): number {
+  const earned = room.phase === 'reveal' && room.turn === id && named(room.result) ? 1 : 0
+  return Math.min(MAX_STARS, (room.players[id].stars ?? 0) + earned)
+}
+
+/** The artist and title in words, such as "Bara artisten var rätt". Nothing if nothing was written. */
+export function namedWords(result: Result): string {
+  if (result.artist === null && result.title === null) return ''
+  if (result.artist && result.title) return 'Rätt artist och låt'
+  if (result.artist) return 'Bara artisten var rätt'
+  if (result.title) return 'Bara låten var rätt'
+  return 'Fel artist och låt'
 }
 
 export const score = (room: Room, id: string): number =>
@@ -107,7 +169,9 @@ export const place = (room: Room, id: string): number =>
 export function settle(room: Room): Room {
   if (room.phase !== 'reveal' || !room.song) return room
   const player = room.players[room.turn]
-  const players = player && room.result?.ok ? { ...room.players, [room.turn]: { ...player, cards: insert(player.cards, room.song) } } : room.players
+  const players = player
+    ? { ...room.players, [room.turn]: { ...player, cards: room.result?.ok ? insert(player.cards, room.song) : player.cards, stars: stars(room, room.turn) } }
+    : room.players
   return { ...room, phase: 'win', players, song: null, result: null }
 }
 

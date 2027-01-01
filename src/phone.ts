@@ -2,11 +2,13 @@
 
 import { calm, find, findAll, Later, LOGO, NO_CONTACT, safe, stayAwake, watchContact } from './dom'
 import { signIn } from './firebase'
-import { firstSlot, guess, MAX_NAME, MAX_PLAYERS, names, nextTurn, place, rightSlot, score, SECONDS, whose, winner, type Card } from './game'
+import { firstSlot, guess, MAX_NAME, MAX_PLAYERS, MAX_STARS, named, namedWords, names, nextTurn, place, rightSlot, score, SECONDS, stars, whose, winner, type Card } from './game'
 import * as rooms from './rooms'
 import { pose, speaker } from './speaker'
 
 const ME_KEY = 'refrang.me'
+/** What was typed for the artist and the title, so a reload doesn't lose it. */
+const SAID_KEY = 'refrang.said'
 const STARTED = 'Spelet har redan börjat. Du kan gå med när nästa spel börjar.'
 const PLACES = ['Du vann!', 'Du kom tvåa', 'Du kom trea', 'Du kom fyra', 'Du kom femma', 'Du kom sexa', 'Du kom sjua', 'Du kom åtta', 'Du kom nia', 'Du kom tia']
 
@@ -24,7 +26,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       <label>Ditt namn<input id="in-name" maxlength="${MAX_NAME}" autocomplete="given-name" autocapitalize="words" required value="${safe(saved.name ?? '')}"></label>
       <p id="problem" role="alert"></p><button class="cta">Gå med</button><button type="button" class="quiet" id="to-screen">Öppna ett spel på den här skärmen</button></form>
     <section class="view" id="v-wait">${speaker('p-wait', 'sleep')}<h1 id="hello"></h1><p id="others"></p><button class="cta" id="start">Starta spelet</button><button class="quiet" data-leave>Lämna spelet</button></section>
-    <section class="view" id="v-play"><button class="quiet corner" data-leave>Lämna</button><h1 id="head" aria-live="polite"></h1><p id="hint"></p><div id="left"><i></i></div><div id="area"><div id="line"></div><button class="cta" id="lock"></button></div></section>
+    <section class="view" id="v-play"><button class="quiet corner" data-leave>Lämna</button><h1 id="head" aria-live="polite"></h1><p id="hint"></p><p id="named"></p><p id="stars" aria-live="polite"></p><div id="left"><i></i></div>
+      <div id="said"><input id="in-artist" placeholder="Artist" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="Artist, om du vet"><input id="in-title" placeholder="Låt" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Låt, om du vet"></div><div id="area"><div id="line"></div><button class="cta" id="lock"></button></div></section>
     <section class="view" id="v-win">${speaker('p-win', 'joy', 'b')}<h1 id="placed"></h1><p id="total"></p><button class="cta" id="again">Spela igen</button><button class="quiet" data-leave>Lämna spelet</button></section>
     <div id="flash"></div><div id="notice" role="status"></div>
   </main>`
@@ -52,6 +55,15 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   let seen = -1
   let late = false
   let clock: Animation | null = null
+  /** Whether the card has been moved in this turn. Until it has, the phone doesn't tell the big screen anything. */
+  let moving = false
+  const artistField = find<HTMLInputElement>('#in-artist')
+  const titleField = find<HTMLInputElement>('#in-title')
+  /** What's written for the artist and the title, left out if empty. */
+  const typed = (): { artist?: string; title?: string } => ({
+    ...(artistField.value.trim() && { artist: artistField.value.trim() }),
+    ...(titleField.value.trim() && { title: titleField.value.trim() }),
+  })
 
   const view = (name: 'join' | 'wait' | 'play' | 'win'): void => {
     phone.dataset.view = name
@@ -153,6 +165,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     if (isNews) guessing = room.turn === me
     seen = room.round
     showing = step
+    showStars()
     if (room.phase === 'lobby') lobby(mine.name)
     else if (!isNews) return
     else if (room.phase === 'win') finish()
@@ -163,6 +176,13 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       else if (myTurn()) void newSong(mine.cards)
       else watch(mine.cards)
     }
+  }
+
+  /** Your own stars, which come from guessing the artist and the title. */
+  function showStars(): void {
+    if (!room?.players[me]) return
+    const have = stars(room, me)
+    find('#stars').textContent = have ? `Stjärnor: ${'★'.repeat(have)}${'☆'.repeat(MAX_STARS - have)}` : ''
   }
 
   function lobby(name: string): void {
@@ -183,6 +203,9 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     const { name } = room!.players[room!.turn]
     cards = mine
     locked = true
+    typing(false)
+    find('#said').hidden = true
+    find('#named').textContent = ''
     find('#head').textContent = `${whose(name)} tur`
     find('#hint').textContent = nextTurn(room!, () => true) === me ? 'Du är näst på tur. Så här ser din tidslinje ut:' : 'Så här ser din tidslinje ut:'
     wait('#lock', `${name} gissar`)
@@ -194,7 +217,14 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     later.clear()
     cards = mine
     locked = false
+    moving = false
     slot = firstSlot(cards)
+    const { round: now } = room!
+    const kept = readSaid()
+    artistField.value = kept?.round === now ? (kept.artist ?? '') : ''
+    titleField.value = kept?.round === now ? (kept.title ?? '') : ''
+    find('#said').hidden = false
+    find('#named').textContent = ''
     find('#head').textContent = 'När kom låten?'
     find('#hint').textContent = guesses < 3 ? 'Dra den blå rutan dit du tror, och tryck på Gissa.' : ''
     ready('#lock', '')
@@ -213,6 +243,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     const sent = await rooms.myAnswer(code, game, me, round).catch(() => null)
     if (sent && room?.round === round && room.phase === 'play' && !locked) {
       slot = sent.slot
+      moving = true
       arrange()
       if (!sent.sure) return
       lock()
@@ -221,12 +252,12 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   }
 
   /** Everyone can follow the card on the big screen while it's being moved. */
-  function share(): void {
+  function share(delay = 120): void {
     clearTimeout(sharing)
     if (locked || !room) return
     const { round } = room
     const current = room
-    sharing = window.setTimeout(() => void sending(rooms.answer(code, current, me, { round, slot, sure: false })).catch(() => {}), 120)
+    sharing = window.setTimeout(() => void sending(rooms.answer(code, current, me, { round, slot, sure: false, ...typed() })).catch(() => {}), delay)
   }
 
   async function lockIn(): Promise<void> {
@@ -238,11 +269,12 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     const current = room
     navigator.vibrate?.(15)
     try {
-      await sending(rooms.answer(code, current, me, { round, slot, sure: true }))
+      await sending(rooms.answer(code, current, me, { round, slot, sure: true, ...typed() }))
       if (room?.phase === 'play' && room.round === round) showSent()
     } catch {
       if (room?.phase !== 'play' || room.round !== round) return
       locked = false
+      find('#said').hidden = false
       line.classList.remove('locked')
       find('#head').textContent = 'Försök igen'
       find('#hint').textContent = 'Gissningen kom inte fram.'
@@ -252,6 +284,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   }
   function lock(): void {
     locked = true
+    typing(false)
+    find('#said').hidden = true
     line.classList.add('locked')
     clock?.pause()
     wait('#lock', 'Skickar …')
@@ -268,8 +302,11 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     clearTimeout(sharing)
     stopClock()
     const song = room!.song!
-    const result = room!.result ?? { slot: null, ok: false }
+    // Games that were open before the artist and title could be guessed have no answer for them.
+    const result = { artist: null, title: null, ...(room!.result ?? { slot: null, ok: false }) }
     const mineToShow = myTurn()
+    typing(false)
+    find('#said').hidden = true
     // Reloaded in the middle of the reveal: there's no line on screen yet.
     if (phone.dataset.view !== 'play' || !findAll('#line .row').length || !!line.querySelector('#mine') !== mineToShow) {
       cards = mine
@@ -289,6 +326,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     }
     later.do(() => {
       find('#hint').textContent = `${song.year}, ${song.title}, ${song.artist}`
+      const gained = named(result) && stars(room!, room!.turn) > (room!.players[room!.turn]?.stars ?? 0)
+      find('#named').textContent = `${namedWords(result)}${gained && mineToShow ? ' – du fick en stjärna' : ''}`
       if (mineToShow) showMine(result.ok, result.slot === null)
       else {
         const name = room!.players[room!.turn]?.name ?? 'Spelaren'
@@ -342,6 +381,51 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     wait(button, 'Ett ögonblick …')
     sending(rooms.press(code, me, room)).catch(() => ready(button, before))
   }
+
+  // ---- the artist and the title
+  function readSaid(): { code: string; round: number; artist?: string; title?: string } | null {
+    try {
+      return JSON.parse(localStorage.getItem(SAID_KEY) ?? 'null')
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * With the keyboard open there is only room for the fields, the timeline and the button, so everything else steps aside
+   * and the screen is as high as the part that is left.
+   */
+  function typing(on: boolean): void {
+    const view = window.visualViewport
+    const height = on && view ? `${view.height}px` : ''
+    find('#v-play').classList.toggle('typing', on)
+    phone.style.setProperty('--height', height)
+    phone.style.setProperty('--top', on && view ? `${view.offsetTop}px` : '')
+    if (phone.dataset.view !== 'play') return
+    measure()
+    arrange()
+  }
+  for (const field of [artistField, titleField]) {
+    field.onfocus = () => typing(true)
+    // Moving from one field to the other shouldn't make the screen jump.
+    field.onblur = () => setTimeout(() => document.activeElement !== artistField && document.activeElement !== titleField && typing(false), 50)
+    field.oninput = () => {
+      if (room) localStorage.setItem(SAID_KEY, JSON.stringify({ code, round: room.round, ...typed() }))
+      if (moving) share(400)
+    }
+  }
+  artistField.onkeydown = (event) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    titleField.focus()
+  }
+  titleField.onkeydown = (event) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    titleField.blur()
+  }
+  window.visualViewport?.addEventListener('resize', () => find('#v-play').classList.contains('typing') && typing(true))
+  window.visualViewport?.addEventListener('scroll', () => find('#v-play').classList.contains('typing') && typing(true))
 
   // ---- the time left. Only shown when the phone was there from the start of the song.
   function startClock(): void {
@@ -397,7 +481,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       const over = Math.max(0, Math.min(cards.length, Math.round(y / rowHeight)))
       if (over !== slot && !locked) {
         slot = over
-        moved = true
+        moved = moving = true
         arrange(true)
         share()
         navigator.vibrate?.(8)
@@ -417,7 +501,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   }
   function moveTo(next: number): void {
     slot = Math.max(0, Math.min(cards.length, next))
-    moved = true
+    moved = moving = true
     arrange()
     share()
   }

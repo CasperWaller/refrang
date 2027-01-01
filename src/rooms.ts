@@ -26,6 +26,9 @@ export interface Answer {
   slot: number
   /** False while the player is still moving the card, so the big screen can show it. */
   sure: boolean
+  /** What the player wrote for the artist and the title, if anything. Only the big screen can read it. */
+  artist?: string
+  title?: string
 }
 export const step = (room: Room): string => `${room.phase}:${room.round}`
 

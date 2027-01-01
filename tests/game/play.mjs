@@ -508,6 +508,54 @@ games['one person with everything on the same computer'] = async () => {
   return [`the year came ${((Date.now() - began) / 1000).toFixed(1)} s after the guess, animation included`]
 }
 
+games['stars for the artist and the title'] = async () => {
+  const screen = await tv('TV 4', { goal: 10 })
+  const me = await phone('Stjärna', screen.code, 390, 700, screen)
+  await screen.until('document.querySelectorAll(".player").length === 1', 'the player')
+  await me.click('#start')
+  const type = (artist, title) => me.run(`for (const [id, text] of [['#in-artist', ${JSON.stringify(artist)}], ['#in-title', ${JSON.stringify(title)}]]) { const field = document.querySelector(id); field.value = text; field.dispatchEvent(new Event('input', { bubbles: true })) }`)
+  const starsOnTv = () => screen.run('document.querySelector(".player em").textContent.length')
+  const log = []
+  // Both right, with the wrong case and no accents, and the wrong year: a star anyway.
+  let song = await playing(screen)
+  await canAnswer(me)
+  await type(song.artist.toUpperCase(), song.title.toLowerCase())
+  await answer(me, song.year, false)
+  await phase(screen, 'reveal', 3000)
+  await landed(me)
+  await wait(5200)
+  expect((await starsOnTv()) === 1, 'a star on the TV for the right artist and title')
+  await me.shot('phone-17-star')
+  await screen.shot('tv-14-star')
+  log.push(`"${song.artist}" and "${song.title}" gave a star`)
+  // Only the artist: no star. The text is typed, and the phone reloaded before the guess.
+  await me.click('#lock')
+  song = await playing(screen)
+  await canAnswer(me)
+  await type(song.artist, '')
+  await wait(500)
+  await me.go(`/${screen.code}`)
+  await canAnswer(me)
+  expect((await me.run('document.querySelector("#in-artist").value')) === song.artist, 'the typed artist to be there after a reload')
+  await answer(me, song.year, true)
+  await phase(screen, 'reveal', 3000)
+  await landed(me)
+  await wait(5200)
+  expect((await starsOnTv()) === 1, 'no new star for the artist alone')
+  // Nothing typed: no star, and the fields are empty again for the next song.
+  await me.click('#lock')
+  song = await playing(screen)
+  await canAnswer(me)
+  expect((await me.run('document.querySelector("#in-artist").value + document.querySelector("#in-title").value')) === '', 'empty fields for a new song')
+  await answer(me, song.year, true)
+  await phase(screen, 'reveal', 3000)
+  await landed(me)
+  await wait(5200)
+  expect((await starsOnTv()) === 1, 'no star for nothing')
+  log.push('one star for both, none for the artist alone or for nothing')
+  return log
+}
+
 const live = {
   async 'a short game on the live site'() {
     const screen = await tv('TV', { goal: 5 })

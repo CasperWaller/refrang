@@ -2,7 +2,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
-import { addPlayer, newRoom, reveal, startRound, type Room } from '../../src/game'
+import { addPlayer, newRoom, reveal, settle, startRound, type Room } from '../../src/game'
 
 const GAME = '00000000-0000-0000-0000-000000000000'
 const playing = startRound(addPlayer(addPlayer(newRoom(10), 'mamma', 'Mamma'), 'elsa', 'Elsa'), 'mamma')
@@ -55,6 +55,13 @@ describe('rooms', () => {
     }
     await assertFails(remove('elsa'))
     await assertSucceeds(remove('tv'))
+  })
+  it('show who was right about the artist and the title, and the stars, at the reveal', async () => {
+    await put(playing)
+    const right = reveal(playing, { year: 1985, title: 'Låt', artist: 'Någon' }, 1, { artist: 'Någon', title: 'Låt' })
+    await assertSucceeds(updateDoc(doc(as('tv'), 'rooms/4827'), { ...right }))
+    await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { result: { ...right.result, extra: 1, more: 2 } }))
+    await assertSucceeds(updateDoc(doc(as('tv'), 'rooms/4827'), { ...settle(right) }))
   })
   it('never carry the song while it is playing', async () => {
     await put(playing)
@@ -150,6 +157,13 @@ describe('answers', () => {
     await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, round: 2 }))
     await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, slot: 99 }))
     await assertFails(setDoc(doc(as('stranger'), 'rooms/4827/answers/stranger'), answer))
+  })
+  it('can carry what was written for the artist and the title, but not much of it', async () => {
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, artist: 'ABBA', title: 'Dancing Queen' }))
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, title: 'T'.repeat(60) }))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, artist: 'A'.repeat(61) }))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, title: 5 }))
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, extra: 'x' }))
   })
   it('cannot change once the year is shown', async () => {
     await put(shown)
