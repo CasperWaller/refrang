@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "rooms", "fieldPath": "expires", "ttl": true, "indexes": [] },
+    { "collectionGroup": "players", "fieldPath": "expires", "ttl": true, "indexes": [] },
+    { "collectionGroup": "answers", "fieldPath": "expires", "ttl": true, "indexes": [] }
+  ]
+}
