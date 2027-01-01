@@ -8,6 +8,8 @@ import { pose, speaker } from './speaker'
 
 const ME_KEY = 'refrang.me'
 const STARTED = 'Spelet har redan börjat. Du kan gå med när nästa spel börjar.'
+/** Someone who presses "Nästa låt" just as the song starts must not send a guess, so "Gissa" waits this long. */
+const GUESS_AFTER = 500
 const PLACES = ['Du vann!', 'Du kom tvåa', 'Du kom trea', 'Du kom fyra', 'Du kom femma', 'Du kom sexa', 'Du kom sjua', 'Du kom åtta', 'Du kom nia', 'Du kom tia']
 
 export function startPhone(app: HTMLElement, linkCode: string, openScreen: () => void): void {
@@ -52,6 +54,10 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   let seen = -1
   let late = false
   let clock: Animation | null = null
+  let guessFrom = 0
+  /** The player heard that it's their turn while the song was loading. */
+  let told = false
+  let flashing = 0
 
   const view = (name: 'join' | 'wait' | 'play' | 'win'): void => {
     phone.dataset.view = name
@@ -59,6 +65,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   /** Decided once for each step, so the screen stays the same if the player leaves and the turn moves. */
   let guessing = false
   const myTurn = () => guessing
+  /** There's nothing to place until the song plays. */
+  const hasCard = () => myTurn() && room?.phase !== 'loading'
   const problem = (text: string): void => {
     find('#problem').textContent = text
   }
@@ -119,7 +127,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     stopWatching()
     later.clear()
     room = null
-    find('#flash').className = ''
+    hideFlash()
     find('#notice').textContent = ''
     problem(why)
     view('join')
@@ -160,14 +168,15 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       if (saidHere !== room.round) void sending(rooms.sayHere(code, me, room.round)).catch(() => {})
       saidHere = room.round
       if (room.phase === 'reveal') showResult(mine.cards)
-      else if (myTurn()) void newSong(mine.cards)
-      else watch(mine.cards)
+      else if (!myTurn()) watch(mine.cards)
+      else if (room.phase === 'loading') getReady(mine.cards)
+      else void newSong(mine.cards)
     }
   }
 
   function lobby(name: string): void {
     later.clear()
-    find('#flash').className = ''
+    hideFlash()
     const others = room!.order.filter((id) => id !== me).map((id) => room!.players[id].name)
     find('#hello').textContent = `Hej ${name}!`
     find('#others').textContent = others.length ? `${names(others)} är med. Starta när alla är här, för sedan kan ingen ny gå med.` : 'Du är först. Vänta in de andra, för ingen kan gå med när spelet har börjat.'
@@ -178,34 +187,65 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   /** Someone else's turn: nothing to press, but your own timeline to look at. */
   function watch(mine: Card[]): void {
     later.clear()
-    find('#flash').className = ''
+    hideFlash()
     stopClock()
     const { name } = room!.players[room!.turn]
     cards = mine
     locked = true
     find('#head').textContent = `${whose(name)} tur`
     find('#hint').textContent = nextTurn(room!, () => true) === me ? 'Du är näst på tur. Så här ser din tidslinje ut:' : 'Så här ser din tidslinje ut:'
-    wait('#lock', `${name} gissar`)
+    wait('#lock', room!.phase === 'loading' ? 'Låten laddar …' : `${name} gissar`)
     view('play')
     drawLine()
+  }
+
+  /** Hard to miss, also when the phone is lying on the table. */
+  function tellTurn(text: string): void {
+    const flash = find('#flash')
+    flash.innerHTML = `${speaker('p-flash', 'wide')}<b>Din tur!</b><span>${text}</span>`
+    flash.className = 'on'
+    navigator.vibrate?.([70, 60, 70])
+    clearTimeout(flashing)
+    flashing = window.setTimeout(() => (flash.className = ''), 1300)
+  }
+  function hideFlash(): void {
+    clearTimeout(flashing)
+    find('#flash').className = ''
+    told = false
+  }
+
+  /** Your turn, but the song is still loading. */
+  function getReady(mine: Card[]): void {
+    later.clear()
+    stopClock()
+    cards = mine
+    locked = true
+    find('#head').textContent = 'Din tur!'
+    find('#hint').textContent = 'Snart hör du låten. Så här ser din tidslinje ut:'
+    wait('#lock', 'Låten laddar …')
+    view('play')
+    drawLine()
+    // If the song fails and another one is tried, it's still the same turn.
+    if (!told) tellTurn('Låten laddar …')
+    told = true
   }
 
   async function newSong(mine: Card[]): Promise<void> {
     later.clear()
     cards = mine
     locked = false
+    guessFrom = performance.now() + GUESS_AFTER
     slot = firstSlot(cards)
     find('#head').textContent = 'När kom låten?'
     find('#hint').textContent = guesses < 3 ? 'Dra den blå rutan dit du tror, och tryck på Gissa.' : ''
     ready('#lock', '')
     view('play')
     drawLine()
-    // Hard to miss, also when the phone is lying on the table.
-    const flash = find('#flash')
-    flash.innerHTML = `${speaker('p-flash', 'wide')}<b>Din tur!</b><span>Lyssna och placera låten</span>`
-    flash.className = 'on'
-    navigator.vibrate?.([70, 60, 70])
-    later.do(() => (flash.className = ''), 1300)
+    // Most songs are ready at once, and then the message from the loading is still on screen.
+    if (!told) tellTurn('Lyssna och placera låten')
+    else if (find('#flash').className) find('#flash span').textContent = 'Lyssna och placera låten'
+    else navigator.vibrate?.([70, 60, 70])
+    told = false
     if (!moved) later.do(() => find('#mine').animate([0, -14, 14, -8, 8, 0].map((y) => ({ translate: `0 ${y}px` })), { duration: 1300, iterations: 2, easing: 'ease-in-out' }), 1700)
     startClock()
     // Only matters after a reload: the card is where you left it, and a guess that's sent can't be changed.
@@ -230,7 +270,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   }
 
   async function lockIn(): Promise<void> {
-    if (locked || !room || !myTurn()) return
+    if (locked || !room || !myTurn() || performance.now() < guessFrom) return
     clearTimeout(sharing)
     lock()
     guesses++
@@ -266,6 +306,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   function showResult(mine: Card[]): void {
     later.clear()
     clearTimeout(sharing)
+    hideFlash()
     stopClock()
     const song = room!.song!
     const result = room!.result ?? { slot: null, ok: false }
@@ -282,7 +323,6 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     find('#hint').textContent = ''
     wait('#lock', 'Nu kommer året')
     if (mineToShow) {
-      find('#flash').className = ''
       find('#head').textContent = ''
       slot = result.slot ?? slot
       arrange()
@@ -317,7 +357,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
 
   function finish(): void {
     later.clear()
-    find('#flash').className = ''
+    hideFlash()
     const total = score(room!, me)
     const position = place(room!, me)
     find('#placed').textContent = PLACES[position - 1]
@@ -358,7 +398,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
 
   // ---- the timeline
   /** The song being played only has a card on the phone of the player who guesses. */
-  const rows = () => cards.length + (myTurn() ? 1 : 0)
+  const rows = () => cards.length + (hasCard() ? 1 : 0)
 
   /** Makes the rows as high as there's room for, so the timeline and the button fit without scrolling. */
   function measure(): void {
@@ -375,8 +415,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     measure()
     line.className = locked ? 'locked' : ''
     line.innerHTML = cards.map((card, i) => `<button class="row" data-row="${i}"><b>${card.year}</b><span>${safe(card.title)}</span></button>`).join('')
-      + (!myTurn() ? '' : '<button id="mine" aria-label="Låten som spelas. Flytta med piltangenterna"><b></b><span></span><svg viewBox="0 0 24 36" aria-hidden="true"><path d="M4 13l8-9 8 9M4 23l8 9 8-9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>')
-    if (!myTurn()) return arrange()
+      + (!hasCard() ? '' : '<button id="mine" aria-label="Låten som spelas. Flytta med piltangenterna"><b></b><span></span><svg viewBox="0 0 24 36" aria-hidden="true"><path d="M4 13l8-9 8 9M4 23l8 9 8-9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>')
+    if (!hasCard()) return arrange()
     findAll('.row').forEach((row, i) => (row.onclick = () => {
       if (!locked) moveTo(i < slot ? i : i + 1)
     }))
@@ -422,8 +462,8 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     share()
   }
   function arrange(dragging = false): void {
-    findAll('.row').forEach((row, i) => (row.style.transform = `translateY(${(i + (myTurn() && i >= slot ? 1 : 0)) * rowHeight}px)`))
-    if (!myTurn()) return
+    findAll('.row').forEach((row, i) => (row.style.transform = `translateY(${(i + (hasCard() && i >= slot ? 1 : 0)) * rowHeight}px)`))
+    if (!hasCard()) return
     if (!dragging) find('#mine').style.transform = `translateY(${slot * rowHeight + 4}px)`
     if (locked) return
     // The card and the button both say what you're about to guess.

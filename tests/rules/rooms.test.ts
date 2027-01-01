@@ -2,10 +2,11 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
-import { addPlayer, newRoom, reveal, startRound, type Room } from '../../src/game'
+import { addPlayer, newRoom, reveal, startRound, startSong, type Room } from '../../src/game'
 
 const GAME = '00000000-0000-0000-0000-000000000000'
-const playing = startRound(addPlayer(addPlayer(newRoom(10), 'mamma', 'Mamma'), 'elsa', 'Elsa'), 'mamma')
+const loading = startRound(addPlayer(addPlayer(newRoom(10), 'mamma', 'Mamma'), 'elsa', 'Elsa'), 'mamma')
+const playing = startSong(loading)
 const shown = reveal(playing, { year: 1985, title: 'Låt', artist: 'Någon' }, 1)
 const shared = (room: Room, created: unknown = serverTimestamp()) => ({ ...room, host: 'tv', game: GAME, created })
 
@@ -56,9 +57,17 @@ describe('rooms', () => {
     await assertFails(remove('elsa'))
     await assertSucceeds(remove('tv'))
   })
-  it('never carry the song while it is playing', async () => {
-    await put(playing)
-    await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { song: shown.song }))
+  it('go from loading to playing', async () => {
+    await put(newRoom(10))
+    await assertSucceeds(updateDoc(doc(as('tv'), 'rooms/4827'), { ...loading }))
+    await assertSucceeds(updateDoc(doc(as('tv'), 'rooms/4827'), { ...playing }))
+    await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { phase: 'other' }))
+  })
+  it('never carry the song while it is loading or playing', async () => {
+    for (const room of [loading, playing]) {
+      await put(room)
+      await assertFails(updateDoc(doc(as('tv'), 'rooms/4827'), { song: shown.song }))
+    }
   })
   it('can be taken over only when they are old', async () => {
     await put(playing)
@@ -150,6 +159,12 @@ describe('answers', () => {
     await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, round: 2 }))
     await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), { ...answer, slot: 99 }))
     await assertFails(setDoc(doc(as('stranger'), 'rooms/4827/answers/stranger'), answer))
+  })
+  it('have to wait until the song has loaded', async () => {
+    await put(loading)
+    await assertFails(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), answer))
+    await put(playing)
+    await assertSucceeds(setDoc(doc(as('mamma'), 'rooms/4827/answers/mamma'), answer))
   })
   it('cannot change once the year is shown', async () => {
     await put(shown)

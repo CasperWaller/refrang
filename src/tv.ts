@@ -6,7 +6,7 @@ import { allowed, DEFAULTS, draw, songKey, toSongs, unplayed, type Settings, typ
 import { calm, find, findAll, Later, LOGO, NO_CONTACT, safe, stayAwake, watchContact } from './dom'
 import { Effects } from './effects'
 import { signIn } from './firebase'
-import { addPlayer, firstSlot, newRoom, nextTurn, removePlayer, reveal, rightSlot, score, SECONDS, settle, startRound, whose, winner, type Card, type Room } from './game'
+import { addPlayer, firstSlot, newRoom, nextTurn, removePlayer, reveal, rightSlot, score, SECONDS, settle, startRound, startSong, whose, winner, type Card, type Room } from './game'
 import * as music from './music'
 import * as rooms from './rooms'
 import { pose, speaker, type Mood } from './speaker'
@@ -78,6 +78,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   /** Goes up with every new song, so one that arrives after someone pressed "Byt låt" is dropped. */
   let attempt = 0
   let stopWatching: (() => void)[] = []
+  /** From when the turn changes until the year is shown. */
+  const inRound = (phase: Room['phase'] | 'closed' = room.phase) => phase === 'loading' || phase === 'play'
 
   // ---- what the speakers are up to
   let look: [number, number] = [0, 0]
@@ -95,7 +97,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     lastBeat = now
     hit = 1
     beats++
-    if (room.phase === 'play' && current) {
+    if (room.phase === 'play') {
       effects.note((beats % 2) as 0 | 1)
       find('#card').animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.35 }, { translate: '0 0' }], 260)
     }
@@ -111,10 +113,10 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     hit *= Math.exp(-seconds * 7.5)
     const beat = (hit * 0.62 + bass * 0.42) * (room.phase === 'reveal' ? 0.55 : 1)
     gaze = [gaze[0] + (look[0] - gaze[0]) * 0.12, gaze[1] + (look[1] - gaze[1]) * 0.12]
-    const doing = room.phase === 'win' ? 'dance' : room.phase === 'play' ? 'listen' : 'rest'
+    const doing = room.phase === 'win' ? 'dance' : inRound() ? 'listen' : 'rest'
     findAll('#stage > .speaker').forEach((one, side) => pose(one, { beat, now, side: side as 0 | 1, look: gaze, doing, shake }))
     effects.draw(seconds)
-    if (room.phase === 'play') find('#bar i').style.transform = `scaleX(${timeStarted ? Math.max(0, 1 - (now - timeStarted) / (SECONDS * 1000)) : 1})`
+    if (inRound()) find('#bar i').style.transform = `scaleX(${timeStarted ? Math.max(0, 1 - (now - timeStarted) / (SECONDS * 1000)) : 1})`
     if (calm) setTimeout(() => frame(performance.now()), 200)
     else requestAnimationFrame(frame)
   }
@@ -135,21 +137,17 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     clearTimeout(moveTimer)
     moveTimer = 0
     if (phase !== 'reveal') paused = false
-    if (phase === 'play') {
-      pauseRequested = false
-      notice('')
-    }
-    if (phase !== 'play') {
-      attempt++
-      tv.classList.remove('loading')
-    }
-    tv.classList.toggle('track', phase === 'play' || phase === 'reveal')
+    // A pause asked for during a round still counts if the song is changed or has to load again.
+    if (!inRound(phase)) pauseRequested = false
+    if (inRound(phase)) notice('')
+    else attempt++
+    tv.classList.toggle('track', inRound(phase) || phase === 'reveal')
     findAll('.flying').forEach((note) => note.remove())
     shake = false
     tv.dataset.phase = phase
     tv.classList.remove('lit')
-    find('#next').textContent = { closed: '', lobby: 'Starta spelet', play: 'Visa året', reveal: winner(room) ? 'Visa vinnaren' : 'Nästa låt', win: 'Spela igen' }[phase]
-    find('#pause').textContent = paused ? 'Fortsätt' : 'Paus'
+    find('#next').textContent = { closed: '', lobby: 'Starta spelet', loading: '', play: 'Visa året', reveal: winner(room) ? 'Visa vinnaren' : 'Nästa låt', win: 'Spela igen' }[phase]
+    find('#pause').textContent = paused ? 'Fortsätt' : pauseRequested ? 'Ångra paus' : 'Paus'
   }
 
   function dock(): void {
@@ -228,7 +226,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     find('#code').textContent = code
     stopWatching = [rooms.watchPlayers(code, game, onPlayers), rooms.watchAnswers(code, game, onAnswers)]
     if (room.phase === 'win' || winner(room)) win()
-    else if (room.phase !== 'lobby') void nextRound(room.phase === 'play')
+    else if (room.phase !== 'lobby') void nextRound(inRound())
     else lobby()
   }
 
@@ -242,7 +240,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   // ---- people
   function onPlayers(next: Map<string, rooms.Joined>): void {
     const before = room.order.join()
-    const lostTurn = room.phase === 'play' && !next.has(room.turn)
+    const lostTurn = inRound() && !next.has(room.turn)
     joined = next
     for (const id of room.order) if (!next.has(id)) room = removePlayer(room, id)
     for (const [id, { name }] of next) room = addPlayer(room, id, name)
@@ -260,14 +258,13 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
         if (room.phase === 'reveal' && numbers.has(id)) seat(id).querySelector('span')!.textContent = numbers.get(id)!
         if (!seated.has(id)) seat(id).animate([{ transform: 'translateY(50px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.3,1.6,.5,1)' })
       }
-      // While a song is loading, the phones hear about it when the song starts.
-      if (room.phase !== 'play' || current) save()
+      save()
     }
     // Any player can move the game on from their phone, but only from the step they were looking at.
     if ([...joined.values()].some((player) => player.press === rooms.step(room))) moveOn()
   }
 
-  /** Every phone writes something with the round in it when a song starts, so one that hasn't is closed or asleep. */
+  /** Every phone writes something with the round in it when a round starts, so one that hasn't is closed or asleep. */
   const isHere = (id: string) => !!joined.get(id)?.press.endsWith(`:${room.round}`)
 
   // ---- the timeline of the player whose turn it is, with the card where they have it on their phone right now
@@ -289,7 +286,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
 
   function onAnswers(next: Map<string, rooms.Answer>): void {
     const answer = next.get(room.turn)
-    if (room.phase !== 'play' || !current || sure || answer?.round !== room.round) return
+    if (room.phase !== 'play' || sure || answer?.round !== room.round) return
     placed = slot = answer.slot
     arrangeTrack()
     if (!answer.sure) return
@@ -349,6 +346,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
 
   /**
    * Plays a new song for the next player, or for the same one again if the last song was dropped.
+   * The phones hear whose turn it is at once, and hear again when the song starts.
    * The round only ever goes up, also between games, so an old press or answer can't count again.
    */
   async function nextRound(sameTurn = false): Promise<void> {
@@ -360,7 +358,8 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     timeStarted = 0
     room = settle(room)
     room = startRound(room, sameTurn && room.players[room.turn] ? room.turn : nextTurn(room, first ? () => true : isHere))
-    setPhase('play')
+    save()
+    setPhase('loading')
     const { name } = room.players[room.turn]
     const text = first ? `${name} börjar` : `${whose(name)} tur`
     find('#question').textContent = text
@@ -369,7 +368,6 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     show('m-play')
     dock()
     drawTrack()
-    tv.classList.add('loading')
     later.do(() => notice('Låten laddar långsamt. Kolla internet, eller tryck på Byt låt.'), 7000)
     let song: Ready
     try {
@@ -385,10 +383,9 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
     if (mine !== attempt) return
     current = song
     coming = null
-    later.clear()
-    tv.classList.remove('loading')
-    notice('')
+    room = startSong(room)
     save()
+    setPhase('play')
     music.play(current.sound)
     timeStarted = performance.now()
     find('#waiting').textContent = 'När kom låten? Gissa på mobilen.'
@@ -497,6 +494,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   }
 
   function moveOn(): void {
+    if (room.phase === 'loading') return
     clearTimeout(moveTimer)
     moveTimer = 0
     paused = false
@@ -526,7 +524,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   find('#to-phone').onclick = openPhone
   find('#next').onclick = moveOn
   function togglePause(): void {
-    if (room.phase === 'play') {
+    if (inRound()) {
       pauseRequested = !pauseRequested
       find('#pause').textContent = pauseRequested ? 'Ångra paus' : 'Paus'
       notice(pauseRequested ? 'Paus efter denna låt.' : '')
@@ -546,7 +544,7 @@ export function startTv(app: HTMLElement, openPhone: () => void): void {
   }
   find('#pause').onclick = togglePause
   find('#skip').onclick = () => {
-    if (room.phase !== 'play') return
+    if (!inRound()) return
     music.stop()
     coming = null
     void nextRound(true)

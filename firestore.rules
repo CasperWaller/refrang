@@ -24,12 +24,12 @@ service cloud.firestore {
           && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
           // Firestore's TTL removes the room, and everything in it, at this time. Optional, so games that were open at the release still work.
           && (!('expires' in next) || (next.expires is timestamp && next.expires <= request.time + duration.value(48, 'h')))
-          && next.phase in ['lobby', 'play', 'reveal', 'win']
+          && next.phase in ['lobby', 'loading', 'play', 'reveal', 'win']
           && next.round is int && next.goal is int && next.goal <= 10 && next.turn is string
           && next.order is list && next.order.size() <= 10
           && next.players is map && next.players.size() <= 10
           && (next.result == null || (next.result is map && next.result.size() <= 2))
-          // The answer must never reach the phones while the song is playing.
+          // The answer must never reach the phones while the song is loading or playing.
           && (next.song == null || next.phase == 'reveal');
       }
 

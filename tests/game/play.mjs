@@ -105,6 +105,8 @@ async function move(one, year, right) {
 }
 async function answer(one, year, right) {
   await move(one, year, right)
+  // "Gissa" does nothing for the first half second.
+  await wait(550)
   await one.click('#lock')
 }
 const scores = (screen) => screen.run('[...document.querySelectorAll(".player")].map((p) => p.querySelector("b").textContent + " " + p.querySelector("span").textContent).join(", ")')
@@ -393,7 +395,7 @@ const games = {
     // The song hangs. The screen says so, the phones aren't asked to guess, and another song can be picked.
     await screen.until('document.querySelector("#notice").textContent.includes("laddar långsamt")', 'to be told that the song is slow', 9000)
     await screen.shot('tv-9-slow')
-    expect((await anna.run('document.querySelector("#phone").dataset.view')) === 'wait', 'the phones not to ask for a guess without music')
+    expect((await Promise.all([anna, bo].map((one) => one.run('document.querySelector("#lock").disabled && !document.querySelector("#mine")')))).every(Boolean), 'the phones not to ask for a guess without music')
     await screen.send('Fetch.disable')
     await screen.click('#skip')
     await playing(screen, 12_000)
@@ -412,6 +414,117 @@ const games = {
     expect((await bo.run('document.querySelector("#in-code").value')) === '', 'the old code to be gone after a reload')
     await screen.until('document.querySelector("#open")?.textContent === "Öppna ett spel"', 'a fresh start')
     return ['the buttons hide after a click and show after a tap', 'a slow song is explained and can be changed', 'no names or old codes are left when the game ends']
+  },
+
+  async 'a next song that loads slowly'() {
+    const log = []
+    const screen = await tv('TV 8', { goal: 10 })
+    const people = {}
+    const order = ['Anna', 'Bo', 'Cia', 'Dan']
+    for (const [i, name] of order.entries()) {
+      people[name] = await phone(name, screen.code)
+      await screen.until(`document.querySelectorAll(".player").length === ${i + 1}`, name)
+    }
+    // Holds back every answer from Apple, for as long as the test wants.
+    const hold = (on) => (on ? screen.send('Fetch.enable', { patterns: [{ urlPattern: '*itunes.apple.com*' }] }) : screen.send('Fetch.disable'))
+    const saved = async () => (await (await fetch(`http://127.0.0.1:8080/v1/projects/demo-refrang/databases/(default)/documents/rooms/${screen.code}`, { headers: { Authorization: 'Bearer owner' } })).json()).fields
+    const loads = (one, ms) => one.until('document.querySelector("#phone").dataset.view === "play" && document.querySelector("#lock").textContent === "Låten laddar …"', 'the song to be loading', ms)
+    const isReady = (one) => one.run('document.querySelector("#head").textContent === "Din tur!" && document.querySelector("#lock").disabled && !document.querySelector("#mine")')
+
+    await people.Anna.click('#start')
+    let song = await playing(screen)
+    const at = order.indexOf(song.name)
+    const [first, second, third, fourth] = order.map((_, i) => people[order[(at + i) % 4]])
+    const all = [first, second, third, fourth]
+    await hold(true)
+    await answer(first, song.year, true)
+    await phase(screen, 'reveal', 3000)
+    await Promise.all(all.map(landed))
+
+    // Two press at once, and neither is the next player. Everyone must hear about it, and only one round may start.
+    const pressed = Date.now()
+    await Promise.all([first.click('#lock'), third.click('#lock')])
+    await Promise.all(all.map((one) => loads(one, 1000)))
+    const took = Date.now() - pressed
+    expect(took < 1000, `every phone to leave the reveal within a second, got ${took} ms`)
+    expect((await second.text('#flash b')) === 'Din tur!' && (await second.run('document.querySelector("#flash").className')) === 'on', 'the next player to be told at once')
+    expect(await isReady(second), 'nothing to guess yet')
+    await wait(1600)
+    let room = await saved()
+    expect(room.phase.stringValue === 'loading' && room.round.integerValue === '2' && 'nullValue' in room.song, 'one new round, loading and without a song')
+    expect((await second.run('document.querySelector("#flash").className')) === '', 'the timeline to show while the song loads')
+    await Promise.all([screen.shot('tv-15-loading'), second.shot('phone-17-loading'), third.shot('phone-18-others-loading')])
+    await screen.run('document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }))')
+    await screen.click('#pause')
+    expect((await screen.run('document.querySelector("#tv").dataset.phase')) === 'loading', 'the space bar to do nothing while the song loads')
+    log.push(`every phone left the reveal after ${took} ms, without a song`)
+
+    // The next player reloads, and then presses in the very moment the song arrives.
+    await second.go(`/${screen.code}`)
+    await loads(second)
+    expect(await isReady(second), 'the same screen after a reload')
+    await second.run(`new MutationObserver((_, all) => {
+      const button = document.querySelector('#lock')
+      if (!button.textContent.startsWith('Gissa ') || button.disabled) return
+      all.disconnect()
+      button.click()
+      window.pressedEarly = true
+    }).observe(document.querySelector('#lock'), { childList: true, attributes: true })`)
+    await hold(false)
+    song = await playing(screen)
+    expect(song.name === second.name, `${second.name}'s turn, got ${song.name}`)
+    await canAnswer(second)
+    const [left, bar] = await Promise.all([
+      second.run('document.querySelector("#left i").getAnimations()[0].currentTime / 1000'),
+      screen.run('30 * (1 - parseFloat(document.querySelector("#bar i").style.transform.slice(7)))'),
+    ])
+    expect(left < 4 && Math.abs(left - bar) < 1, `both clocks to start with the song, got ${left} s on the phone and ${bar} s on the TV`)
+    await wait(800)
+    expect(await second.run('window.pressedEarly === true && !document.querySelector("#lock").disabled && document.querySelector("#head").textContent === "När kom låten?"'), 'a press as the song arrives not to be a guess')
+    room = await saved()
+    expect(room.phase.stringValue === 'play' && 'nullValue' in room.song, 'the song to stay secret while it plays')
+    expect((await screen.text('#pause')) === 'Ångra paus', 'a pause asked for while loading to be remembered')
+    await screen.click('#pause')
+    log.push(`a press as the song arrived was no guess, and the clocks were ${Math.abs(left - bar).toFixed(2)} s apart`)
+
+    // "Byt låt" while playing, and again while the new one loads: still the same player.
+    await hold(true)
+    await screen.click('#skip')
+    await Promise.all(all.map((one) => loads(one, 3000)))
+    await screen.click('#pause')
+    await screen.click('#skip')
+    await wait(600)
+    expect(await isReady(second), 'the same player to wait for another song')
+    await hold(false)
+    song = await playing(screen)
+    expect(song.name === second.name, `${second.name} to keep the turn, got ${song.name}`)
+    expect((await screen.text('#pause')) === 'Ångra paus', 'the pause to be remembered when the song is changed')
+    await screen.click('#pause')
+
+    // The player leaves while the song loads, and the next one hears about it at once. Another phone is closed.
+    await hold(true)
+    await screen.click('#skip')
+    await Promise.all(all.map((one) => loads(one, 3000)))
+    await fourth.send('Page.navigate', { url: 'about:blank' })
+    await wait(1200)
+    await leave(second)
+    await third.until('document.querySelector("#head").textContent === "Din tur!"', 'the turn to move while the song loads', 3000)
+    expect(await isReady(third), 'the next player to wait for the song')
+    await hold(false)
+    song = await playing(screen)
+    expect(song.name === third.name, `${third.name}'s turn, got ${song.name}`)
+    await hold(true)
+    await answer(third, song.year, false)
+    await phase(screen, 'reveal', 3000)
+    await landed(third)
+    await third.click('#lock')
+    await loads(first, 1500)
+    expect(await isReady(first), `${fourth.name}'s closed phone to be skipped`)
+    await hold(false)
+    song = await playing(screen)
+    expect(song.name === first.name, `${first.name}'s turn, got ${song.name}`)
+    log.push('Byt låt, a player who leaves and a closed phone all work while the song loads')
+    return log
   },
 
   async 'without internet'() {

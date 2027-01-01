@@ -100,7 +100,7 @@ export const leave = (code: string, me: string): Promise<void> => deleteDoc(doc(
 export const press = (code: string, me: string, room: Room): Promise<void> =>
   updateDoc(doc(db, 'rooms', code, 'players', me), { press: step(room) })
 
-/** Every phone says it's there when a song starts. The ones that don't are skipped until they do. */
+/** Every phone says it's there when a round starts. The ones that don't are skipped until they do. */
 export const here = (round: number): string => `here:${round}`
 export const sayHere = (code: string, me: string, round: number): Promise<void> =>
   updateDoc(doc(db, 'rooms', code, 'players', me), { press: here(round) })
