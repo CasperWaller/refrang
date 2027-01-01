@@ -94,7 +94,7 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
       if (!found) return problem(`Det finns inget spel med koden ${wanted}. Kolla koden på skärmen.`)
       if (found.phase !== 'lobby' && !found.players[me]) return problem(STARTED)
       if (found.order.length >= MAX_PLAYERS && !found.players[me]) return problem(`Spelet är fullt. Det går att vara ${MAX_PLAYERS} spelare.`)
-      await rooms.join(wanted, found.game, me, name)
+      await rooms.join(wanted, found, me, name)
       localStorage.setItem(ME_KEY, JSON.stringify({ name, code: wanted }))
       enter(wanted, found.game)
     } catch {
@@ -255,8 +255,9 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
   function share(delay = 120): void {
     clearTimeout(sharing)
     if (locked || !room) return
-    const { game, round } = room
-    sharing = window.setTimeout(() => void sending(rooms.answer(code, game, me, { round, slot, sure: false, ...typed() })).catch(() => {}), delay)
+    const { round } = room
+    const current = room
+    sharing = window.setTimeout(() => void sending(rooms.answer(code, current, me, { round, slot, sure: false, ...typed() })).catch(() => {}), delay)
   }
 
   async function lockIn(): Promise<void> {
@@ -264,10 +265,11 @@ export function startPhone(app: HTMLElement, linkCode: string, openScreen: () =>
     clearTimeout(sharing)
     lock()
     guesses++
-    const { game, round } = room
+    const { round } = room
+    const current = room
     navigator.vibrate?.(15)
     try {
-      await sending(rooms.answer(code, game, me, { round, slot, sure: true, ...typed() }))
+      await sending(rooms.answer(code, current, me, { round, slot, sure: true, ...typed() }))
       if (room?.phase === 'play' && room.round === round) showSent()
     } catch {
       if (room?.phase !== 'play' || room.round !== round) return

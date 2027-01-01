@@ -13,10 +13,17 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/rooms/$(code)).data;
       }
 
+      // Players and answers go at the same time as their room.
+      function expiresWithRoom() {
+        return !('expires' in request.resource.data) || request.resource.data.expires == room().get('expires', null);
+      }
+
       function isRoom() {
         let next = request.resource.data;
-        return next.keys().hasOnly(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
+        return next.keys().hasOnly(['host', 'game', 'created', 'expires', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
           && next.keys().hasAll(['host', 'game', 'created', 'phase', 'round', 'goal', 'order', 'players', 'turn', 'song', 'result'])
+          // Firestore's TTL removes the room, and everything in it, at this time. Optional, so games that were open at the release still work.
+          && (!('expires' in next) || (next.expires is timestamp && next.expires <= request.time + duration.value(48, 'h')))
           && next.phase in ['lobby', 'play', 'reveal', 'win']
           && next.round is int && next.goal is int && next.goal <= 10 && next.turn is string
           && next.order is list && next.order.size() <= 10
@@ -36,7 +43,7 @@ service cloud.firestore {
       allow get: if request.auth != null;
       allow create: if code.matches('[1-9][0-9]{3}') && isNew();
       allow update: if (isUser(resource.data.host) && isRoom()
-          && request.resource.data.diff(resource.data).affectedKeys().hasAny(['host', 'game', 'created']) == false)
+          && request.resource.data.diff(resource.data).affectedKeys().hasAny(['host', 'game', 'created', 'expires']) == false)
         // Codes are free again after 12 hours. src/rooms.ts has the same limit.
         || (request.time > resource.data.created + duration.value(12, 'h') && isNew());
       allow delete: if isUser(resource.data.host);
@@ -45,12 +52,13 @@ service cloud.firestore {
         allow get: if isUser(id) || isUser(room().host);
         allow list: if isUser(room().host);
         allow create, update: if isUser(id)
-          && request.resource.data.keys().hasOnly(['game', 'name', 'press'])
+          && request.resource.data.keys().hasOnly(['game', 'name', 'press', 'expires'])
           && request.resource.data.keys().hasAll(['game', 'name', 'press'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
           && request.resource.data.press is string && request.resource.data.press.size() <= 20
-          && request.resource.data.game == room().game;
+          && request.resource.data.game == room().game
+          && expiresWithRoom();
         allow delete: if isUser(id) || isUser(room().host);
       }
 
@@ -59,7 +67,7 @@ service cloud.firestore {
         allow get: if isUser(id) || isUser(room().host);
         allow list: if isUser(room().host);
         allow create, update: if isUser(id)
-          && request.resource.data.keys().hasOnly(['game', 'round', 'slot', 'sure', 'artist', 'title'])
+          && request.resource.data.keys().hasOnly(['game', 'round', 'slot', 'sure', 'artist', 'title', 'expires'])
           && request.resource.data.keys().hasAll(['game', 'round', 'slot', 'sure'])
           && request.resource.data.slot is int && request.resource.data.slot >= 0 && request.resource.data.slot <= 10
           && request.resource.data.sure is bool
@@ -67,6 +75,7 @@ service cloud.firestore {
           && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 60))
           && request.resource.data.game == room().game
           && request.resource.data.round == room().round
+          && expiresWithRoom()
           && room().phase == 'play' && id == room().turn;
         allow delete: if isUser(room().host);
       }

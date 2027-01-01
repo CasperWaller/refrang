@@ -37,6 +37,12 @@ takes effect at the reveal, never while a song is playing.
 - Rooms live in Firestore. `firestore.rules` only lets the player whose turn it is guess, and makes sure
   the phones never get the song while it plays. Nobody makes an account.
 
+Names don't stay in the database. "Avsluta" removes the game at once. If a tab is just closed, Firestore's own
+time limit (TTL) removes the room, its players and its answers 47 hours after it was opened. That needs a TTL
+policy on the field `expires` for `rooms`, `players` and `answers`. `firestore.indexes.json` has it and
+`npm run deploy` sets it up. It can take a while to start, and the Firebase console shows the status under
+Firestore, TTL. Documents from before this was added have no `expires` and have to be removed by hand.
+
 The sound is the 30 second preview from Apple's open search, fetched right before it's played. Nothing is
 stored. It's meant for playing at home, not for selling or running as a public service.
 
